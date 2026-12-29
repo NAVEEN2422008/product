@@ -90,7 +90,6 @@
 }
 
 html {
-  scroll-behavior: smooth;
   background: var(--bg-deep);
 }
 
@@ -244,22 +243,26 @@ body {
 .nav {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .nav-link {
   color: #d1d5db;
   text-decoration: none;
   font-family: var(--font-tech);
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 1px;
-  padding: 8px 14px;
+  letter-spacing: 0.8px;
+  padding: 7px 10px;
   border-radius: 4px;
-  transition: all var(--transition);
-  display: flex;
+  transition: color var(--transition), background-color var(--transition), border-color var(--transition);
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .nav-link:hover {
@@ -278,58 +281,86 @@ body {
 }
 
 .nav-tag-badge {
+  display: inline-flex;
+  align-items: center;
   background: var(--secondary);
   color: #ffffff;
-  font-size: 0.6rem;
+  font-size: 0.56rem;
   font-weight: 900;
-  padding: 2px 6px;
+  line-height: 1;
+  padding: 2px 5px;
   border-radius: 3px;
   letter-spacing: 0.5px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* Header Actions */
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.header-signin-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .header-search-form {
-  position: relative;
   display: flex;
   align-items: center;
-}
-
-.header-search-form input {
+  gap: 8px;
   background: #141417;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  padding: 9px 14px 9px 38px;
   border-radius: 100px;
-  font-family: var(--font-body);
-  font-size: 0.85rem;
-  width: 200px;
-  transition: all var(--transition);
+  padding: 0 14px;
+  height: 38px;
+  width: 245px;
+  overflow: hidden;
+  transition: border-color var(--transition), width var(--transition), background-color var(--transition), box-shadow var(--transition);
 }
 
-.header-search-form input:focus {
-  outline: none;
+.header-search-form:focus-within {
   border-color: var(--primary);
-  width: 250px;
+  width: 275px;
   background: #1a1a1f;
   box-shadow: 0 0 15px rgba(255, 23, 68, 0.2);
 }
 
+.header-search-form input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: #ffffff;
+  padding: 0;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  line-height: 1.2;
+}
+
+.header-search-form input:focus {
+  outline: none;
+}
+
 .search-submit-icon {
-  position: absolute;
-  left: 12px;
+  position: static;
+  flex-shrink: 0;
   background: none;
   border: none;
+  color: #9ca3af;
   cursor: pointer;
   font-size: 0.85rem;
   padding: 0;
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
 }
 
 .streetwear-cart {
@@ -2043,17 +2074,17 @@ body {
   font-weight: 700;
 }
 
-/* TWO-COLUMN SIDE-BY-SIDE DESKTOP LAYOUT (CRITICAL FIX FOR SCROLL COLLISION BUG) */
+/* TWO-COLUMN SPLIT-SCREEN CUSTOMIZER STUDIO (Zakeke / Emersya Inspired) */
 .product-detail-layout {
   display: grid;
-  grid-template-columns: 480px 1fr;
-  gap: 50px;
+  grid-template-columns: minmax(0, 56%) minmax(0, 44%);
+  gap: 36px;
   align-items: start;
 }
 
 .product-customizer-preview-box {
   position: sticky;
-  top: 110px;
+  top: 96px;
   z-index: 10;
 }
 
@@ -2284,10 +2315,14 @@ body {
 
 .products-layout {
   display: grid;
-  grid-template-columns: 260px 1fr;
+  grid-template-columns: 260px minmax(0, 1fr);
   gap: 36px;
   align-items: start;
   padding: 40px 0 80px;
+}
+
+.products-content {
+  min-width: 0;
 }
 
 .filters {
@@ -2824,6 +2859,51 @@ body.nav-open {
     font-size: 1.25rem !important;
     align-items: center !important;
     justify-content: center !important;
+    width: 36px !important;
+    height: 36px !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Prevent mobile header overflow at 390px */
+  html, body {
+    overflow-x: clip;
+  }
+  .header .container {
+    padding: 0 14px !important;
+  }
+  .header-inner {
+    gap: 8px !important;
+  }
+  .streetwear-logo {
+    gap: 8px !important;
+    min-width: 0 !important;
+  }
+  .logo-badge-icon {
+    width: 32px !important;
+    height: 32px !important;
+    flex-shrink: 0 !important;
+  }
+  .logo-crown-svg {
+    width: 22px !important;
+    height: 16px !important;
+  }
+  .logo-brand {
+    font-size: 1.5rem !important;
+    letter-spacing: 1px !important;
+  }
+  .logo-tagline {
+    display: none !important;
+  }
+  .header-actions {
+    gap: 6px !important;
+  }
+  .header-signin-btn {
+    padding: 5px 10px !important;
+    font-size: 0.7rem !important;
+  }
+  .streetwear-cart {
+    width: 36px !important;
+    height: 36px !important;
   }
 
   /* Catalog Filter & Product Cards Separation on Mobile */
@@ -2844,23 +2924,21 @@ body.nav-open {
   }
 
   .filter-list {
-    display: grid !important;
-    grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)) !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
     gap: 8px !important;
     margin-top: 10px !important;
   }
 
   .filter-list a {
-    padding: 10px 14px !important;
-    font-size: 0.8rem !important;
+    padding: 9px 12px !important;
+    font-size: 0.78rem !important;
     border-radius: 8px !important;
     background: #181820 !important;
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
     white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    display: flex !important;
-    justify-content: space-between !important;
+    display: inline-flex !important;
+    gap: 6px !important;
     align-items: center !important;
     color: #d1d5db !important;
   }
@@ -2948,43 +3026,6 @@ body.nav-open {
   font-weight: 600;
   margin-top: -3px;
 }
-.header-search-form {
-  display: flex;
-  align-items: center;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 4px 6px 4px 14px;
-  width: 280px;
-  transition: var(--transition);
-}
-.header-search-form:focus-within {
-  border-color: var(--primary);
-  box-shadow: 0 0 15px var(--primary-glow);
-  width: 310px;
-  background: rgba(255, 255, 255, 0.08);
-}
-.header-search-form .search-icon { font-size: 0.85rem; margin-right: 6px; opacity: 0.7; }
-.header-search-form input {
-  background: transparent;
-  border: none;
-  outline: none;
-  color: var(--text);
-  font-size: 0.82rem;
-  width: 100%;
-}
-.header-search-form .search-btn {
-  background: var(--primary);
-  border: none;
-  color: white;
-  border-radius: 14px;
-  padding: 4px 10px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition);
-}
-.header-search-form .search-btn:hover { background: var(--primary-dark); }
 
 .nav-suggest-link {
   display: flex;
@@ -3673,6 +3714,7 @@ body.nav-open {
 }
 .color-option {
   position: relative;
+  display: inline-flex;
   cursor: pointer;
 }
 .color-option input[type="radio"] {
@@ -3714,11 +3756,13 @@ body.nav-open {
 .color-swatch-pill::before {
   content: '';
   display: inline-block;
-  width: 12px;
-  height: 12px;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1.5px solid rgba(15, 23, 42, 0.35);
   background: currentColor;
+  flex-shrink: 0;
+  margin-right: 2px;
 }
 .color-swatch-pill[data-color*="White"]::before { background: #ffffff; }
 .color-swatch-pill[data-color*="Cream"]::before, .color-swatch-pill[data-color*="Off-White"]::before { background: #fef3c7; }
@@ -3736,6 +3780,7 @@ body.nav-open {
 }
 .size-option {
   position: relative;
+  display: inline-flex;
   cursor: pointer;
 }
 .size-option input[type="radio"] {
@@ -6228,3 +6273,1217 @@ select option {
   margin-left: 8px;
 }
 
+
+/* ========================================================
+   ZAKEKE / EMERSYA STUDIO POLISH: HERO HOTSPOTS, STICKY BAR & MUG 3D STYLES
+   ======================================================== */
+
+/* Hero 2-CTA balanced row */
+.hero-cta-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+
+@media (min-width: 640px) {
+  .hero-cta-group {
+    flex-wrap: nowrap;
+  }
+}
+
+/* Hero Live Studio Preview Badge & Hotspots */
+.hero-live-studio-badge {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(11, 11, 14, 0.86);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-family: var(--font-tech);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.hero-live-studio-badge:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary, #ff1e42);
+  background: rgba(20, 20, 26, 0.96);
+}
+
+.live-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .live-pulse-dot {
+    animation: studioLivePulse 2s ease-out infinite;
+  }
+}
+
+@keyframes studioLivePulse {
+  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+  70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+
+.hero-hotspot {
+  position: absolute;
+  z-index: 11;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px 5px 7px;
+  border-radius: 999px;
+  background: rgba(11, 11, 14, 0.84);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+  font-family: var(--font-tech);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.2s ease;
+}
+
+.hero-hotspot:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary, #ff1e42);
+}
+
+.hotspot-ping {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--primary, #ff1e42);
+  border: 2px solid #ffffff;
+  flex-shrink: 0;
+}
+
+.hotspot-apparel { top: 22%; left: 18px; bottom: auto; }
+.hotspot-mug { top: 34%; left: 18px; bottom: auto; }
+.hotspot-laser { top: 46%; right: 18px; bottom: auto; }
+
+@media (max-width: 600px) {
+  .hero-hotspot { display: none; }
+}
+
+/* Split-Screen Customizer Pinned Bottom Action Bar */
+.customizer-sticky-action-bar {
+  position: sticky;
+  bottom: 14px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
+  padding: 14px 18px;
+  background: rgba(14, 14, 18, 0.94);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  box-shadow: 0 -6px 28px rgba(0, 0, 0, 0.65);
+}
+
+.sticky-price-summary {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  flex-shrink: 0;
+}
+
+.sticky-price-meta {
+  font-family: var(--font-tech);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.sticky-price-total {
+  font-family: var(--font-tech);
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.customizer-sticky-action-bar .btn-add-cart {
+  flex: 1;
+  margin: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .customizer-sticky-action-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    bottom: 8px;
+  }
+  .sticky-price-summary {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+}
+
+/* 3D Mug Live Text Overlay & Rim/Handle Styles */
+.mug-live-text-overlay {
+  position: relative;
+  z-index: 4;
+  max-width: 92%;
+  padding: 6px 10px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #111827;
+  text-align: center;
+  word-break: break-word;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.45);
+  border-radius: 6px;
+}
+
+.mug-stage-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px auto 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+  font-family: var(--font-tech);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.mug-stage-status-pill .status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+}
+
+/* Mug Style: Inner Rim & Handle Color Variants */
+.mug-3d-cup[data-mug-style="Inner Light Pink"] .mug-rim-top {
+  background: radial-gradient(ellipse at 50% 50%, #db2777 0%, #f472b6 65%, #fbcfe8 95%, #ffffff 100%);
+  border-color: #fbcfe8;
+}
+.mug-3d-cup[data-mug-style="Inner Light Pink"] .mug-handle {
+  border-color: #fbcfe8;
+}
+
+.mug-3d-cup[data-mug-style="Inner Sky Blue"] .mug-rim-top {
+  background: radial-gradient(ellipse at 50% 50%, #0284c7 0%, #38bdf8 65%, #bae6fd 95%, #ffffff 100%);
+  border-color: #bae6fd;
+}
+.mug-3d-cup[data-mug-style="Inner Sky Blue"] .mug-handle {
+  border-color: #bae6fd;
+}
+
+.mug-3d-cup[data-mug-style="Inner Yellow"] .mug-rim-top {
+  background: radial-gradient(ellipse at 50% 50%, #ca8a04 0%, #facc15 65%, #fef08a 95%, #ffffff 100%);
+  border-color: #fef08a;
+}
+.mug-3d-cup[data-mug-style="Inner Yellow"] .mug-handle {
+  border-color: #fef08a;
+}
+
+/* Dual-Tone Swatch Dots for Mug Style Pills */
+.mug-style-pill[data-color="Pure White"]::before {
+  background: #ffffff;
+}
+.mug-style-pill[data-color="Inner Light Pink"]::before {
+  background: linear-gradient(135deg, #ffffff 48%, #f472b6 52%);
+}
+.mug-style-pill[data-color="Inner Sky Blue"]::before {
+  background: linear-gradient(135deg, #ffffff 48%, #38bdf8 52%);
+}
+.mug-style-pill[data-color="Inner Yellow"]::before {
+  background: linear-gradient(135deg, #ffffff 48%, #facc15 52%);
+}
+
+/* Mini Angle Thumbnail Buttons for Mug */
+.mug-angle-thumbs {
+  flex-wrap: wrap;
+}
+
+.btn-angle-thumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.angle-mini-svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+/* ========================================================
+   INTERACTIVE T-SHIRT STUDIO CANVAS & LEFT STICKY CHECKOUT BAR
+   ======================================================== */
+.interactive-tshirt-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 16px 0 8px;
+}
+
+.tshirt-canvas-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 320 / 340;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tshirt-svg-silhouette {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.55));
+  transition: filter 0.25s ease;
+}
+
+.tshirt-print-zone {
+  position: absolute;
+  top: 28%;
+  left: 28%;
+  width: 44%;
+  height: 44%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  border: 1.5px dashed rgba(15, 23, 42, 0.22);
+  border-radius: 8px;
+  text-align: center;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.tshirt-print-zone img {
+  max-width: 100%;
+  max-height: 75%;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.tshirt-print-zone .live-tshirt-slogan-overlay {
+  position: static;
+  transform: none;
+  width: 100%;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 2px 4px !important;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 900;
+  line-height: 1.15;
+  color: #111827 !important;
+  word-break: break-word;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.tshirt-zone-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: rgba(15, 23, 42, 0.45);
+  font-family: var(--font-tech);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+}
+
+.tshirt-zone-placeholder small {
+  font-size: 0.62rem;
+  font-weight: 600;
+}
+
+/* Sticky Left-Column Quick-Add Bar (never occludes right-column form inputs) */
+.studio-sticky-checkout-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 12px 16px;
+  background: #141419;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.studio-sticky-checkout-bar .btn-add-cart {
+  flex: 1;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.customizer-form-submit-bar {
+  margin-top: 16px;
+}
+
+/* Related Products Grid: prevent empty 4th column gap when 3 items exist */
+.related-products-section .products-grid {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+/* Ensure swatch pill always separates dot and text cleanly */
+.color-swatch-pill {
+  gap: 8px !important;
+}
+
+/* ========================================================
+   UNIFIED LIVE STUDIO PREVIEWS FOR ALL PRODUCTS
+   (Acrylic Cut, Engraved Bar/Silhouette, Photo Keychain, Mousepad, Desk Plaque, 3D LED Lamps)
+   ======================================================== */
+.live-studio-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 330px;
+  padding: 20px 16px 12px;
+  gap: 16px;
+}
+
+.studio-zone-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  color: rgba(226, 232, 240, 0.72);
+  font-family: var(--font-tech);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  padding: 12px;
+}
+
+.studio-zone-placeholder small {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: rgba(148, 163, 184, 0.85);
+}
+
+/* Keychain Assembly & Stainless Split Keyring */
+.acrylic-keychain-assembly {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+  max-width: 440px;
+}
+
+.acrylic-keychain-assembly.vertical-assembly {
+  flex-direction: column;
+}
+
+.stainless-keyring-visual {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 5px solid #cbd5e1;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55), 0 4px 10px rgba(0, 0, 0, 0.5);
+  margin-right: -10px;
+  z-index: 2;
+  flex-shrink: 0;
+}
+
+.stainless-keyring-visual.top-ring {
+  margin-right: 0;
+  margin-bottom: -10px;
+}
+
+.acrylic-keychain-assembly .acrylic-plate-simulator {
+  flex: 1;
+  margin: 0;
+  min-height: 170px;
+}
+
+.acrylic-plate-simulator.bar-profile-80x20 {
+  min-height: 112px;
+  max-width: 340px;
+  border-radius: 8px;
+}
+
+.acrylic-plate-simulator.silhouette-profile {
+  border-radius: 26px;
+}
+
+/* Photo Engraved Keychain Shapes */
+.acrylic-photo-keychain-plate {
+  position: relative;
+  width: 210px;
+  height: 210px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.05) 100%);
+  border: 2px solid rgba(255, 255, 255, 0.38);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 18px;
+  transition: border-radius 0.25s ease, width 0.25s ease, height 0.25s ease, clip-path 0.25s ease;
+}
+
+.acrylic-photo-keychain-plate.shape-heart {
+  border-radius: 36px 36px 90px 90px;
+}
+.acrylic-photo-keychain-plate.shape-circle {
+  border-radius: 50%;
+}
+.acrylic-photo-keychain-plate.shape-square {
+  border-radius: 14px;
+}
+.acrylic-photo-keychain-plate.shape-rectangle {
+  width: 240px;
+  height: 170px;
+  border-radius: 10px;
+}
+.acrylic-photo-keychain-plate.shape-rounded {
+  width: 250px;
+  height: 150px;
+  border-radius: 75px;
+}
+.acrylic-photo-keychain-plate.shape-silhouette {
+  border-radius: 42% 58% 48% 52% / 44% 44% 56% 56%;
+}
+
+.acrylic-photo-keychain-plate img {
+  max-width: 82%;
+  max-height: 75%;
+  object-fit: contain;
+  filter: grayscale(100%) contrast(1.25) brightness(1.12);
+  opacity: 0.9;
+  border-radius: 6px;
+}
+
+.image-keychain-caption {
+  margin-top: 6px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
+  text-align: center;
+}
+
+/* Live Mousepad Stage */
+.mousepad-surface-mockup {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  height: 245px;
+  background: linear-gradient(145deg, #1e2029 0%, #121319 100%);
+  border: 3px dashed rgba(255, 255, 255, 0.24);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.65), inset 0 0 0 4px rgba(0, 0, 0, 0.45);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: width 0.25s ease, height 0.25s ease, border-radius 0.25s ease;
+}
+
+.mousepad-surface-mockup.shape-round {
+  width: 255px;
+  height: 255px;
+  border-radius: 50%;
+}
+
+.mousepad-surface-mockup img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Live Desk Plaque + Hardwood Stand */
+.plaque-stand-assembly {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  transition: transform 0.25s ease;
+}
+
+.plaque-stand-assembly.size-compact { transform: scale(0.86); }
+.plaque-stand-assembly.size-standard { transform: scale(1); }
+.plaque-stand-assembly.size-large { transform: scale(1.08); }
+
+.plaque-acrylic-sheet {
+  position: relative;
+  width: 230px;
+  height: 250px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.05) 100%);
+  border: 2px solid rgba(255, 255, 255, 0.34);
+  border-bottom: none;
+  border-radius: 12px 12px 0 0;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 0 22px rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  overflow: hidden;
+}
+
+.plaque-acrylic-sheet img {
+  max-width: 100%;
+  max-height: 155px;
+  object-fit: contain;
+  filter: grayscale(100%) contrast(1.2) brightness(1.1);
+  border-radius: 6px;
+}
+
+.plaque-live-caption {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.92);
+  text-align: center;
+  word-break: break-word;
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.4);
+}
+
+.wooden-stand-base {
+  width: 254px;
+  height: 36px;
+  background: linear-gradient(180deg, #92582c 0%, #6b3e1b 60%, #4d2c12 100%);
+  border-radius: 6px 6px 10px 10px;
+  border-top: 2px solid #b87642;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-tech);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: rgba(254, 243, 199, 0.78);
+}
+
+/* Live 3D Illusion LED Lamp Stage */
+.lamp-stage-dark {
+  background: radial-gradient(circle at 50% 45%, #191924 0%, #09090d 78%);
+  border-radius: 12px;
+}
+
+.lamp-assembly {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.lamp-acrylic-plate {
+  position: relative;
+  width: 225px;
+  height: 235px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.03) 100%);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-bottom: none;
+  border-radius: 16px 16px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  overflow: hidden;
+}
+
+.lamp-acrylic-plate img {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+  max-height: 150px;
+  object-fit: contain;
+  filter: grayscale(100%) contrast(1.4) brightness(1.25) drop-shadow(0 0 10px rgba(251, 191, 36, 0.75));
+  transition: filter 0.3s ease;
+}
+
+.lamp-etched-name {
+  position: relative;
+  z-index: 2;
+  font-size: 2.1rem;
+  font-weight: 700;
+  color: #fef3c7;
+  text-align: center;
+  word-break: break-word;
+  text-shadow: 0 0 18px #fbbf24, 0 0 36px #f59e0b;
+  transition: color 0.3s ease, text-shadow 0.3s ease;
+}
+
+.lamp-etched-caption {
+  position: relative;
+  z-index: 2;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #fef3c7;
+  text-shadow: 0 0 12px #fbbf24;
+}
+
+.lamp-wooden-base {
+  position: relative;
+  width: 210px;
+  height: 40px;
+  background: linear-gradient(180deg, #9a5f32 0%, #6d3f1d 100%);
+  border-radius: 8px 8px 14px 14px;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-tech);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: rgba(254, 243, 199, 0.82);
+  overflow: hidden;
+}
+
+.lamp-led-strip {
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 4px;
+  background: #fbbf24;
+  box-shadow: 0 0 16px #fbbf24;
+  transition: background 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease;
+}
+
+/* RGB Base Mode */
+.lamp-stage-dark[data-lamp-mode="rgb"] .lamp-led-strip {
+  background: linear-gradient(90deg, #ff1e42, #fbbf24, #22c55e, #38bdf8, #a855f7);
+  box-shadow: 0 0 20px #a855f7;
+}
+.lamp-stage-dark[data-lamp-mode="rgb"] .lamp-etched-name,
+.lamp-stage-dark[data-lamp-mode="rgb"] .lamp-etched-caption {
+  color: #e0f2fe;
+  text-shadow: 0 0 18px #38bdf8, 0 0 36px #a855f7;
+}
+.lamp-stage-dark[data-lamp-mode="rgb"] .lamp-acrylic-plate img {
+  filter: grayscale(100%) contrast(1.4) brightness(1.25) drop-shadow(0 0 12px rgba(56, 189, 248, 0.85));
+}
+
+/* LED Off State */
+.lamp-stage-dark[data-lamp-on="false"] .live-lamp-glow,
+.lamp-stage-dark[data-lamp-on="false"] .lamp-led-strip {
+  opacity: 0;
+}
+.lamp-stage-dark[data-lamp-on="false"] .lamp-etched-name,
+.lamp-stage-dark[data-lamp-on="false"] .lamp-etched-caption {
+  color: rgba(255, 255, 255, 0.45);
+  text-shadow: none;
+}
+.lamp-stage-dark[data-lamp-on="false"] .lamp-acrylic-plate img {
+  filter: grayscale(100%) contrast(1.1) brightness(1.05);
+}
+
+/* ========================================================
+   UNIFIED 3D WEBGL STUDIO VIEWPORT
+   ======================================================== */
+.preview-stage-3d {
+  padding: 0 !important;
+  min-height: 410px;
+  background: radial-gradient(circle at 50% 42%, #1d1e2a 0%, #0b0b10 80%) !important;
+}
+
+.product-3d-canvas-wrap {
+  width: 100%;
+  height: 410px;
+  position: relative;
+  cursor: grab;
+  touch-action: none;
+}
+
+.product-3d-canvas-wrap:active {
+  cursor: grabbing;
+}
+
+.product-3d-canvas-wrap canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+  outline: none;
+}
+
+.studio-3d-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  font-family: var(--font-tech);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.studio-3d-hud-top-right {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.hud-3d-hint {
+  background: rgba(11, 11, 16, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #cbd5e1;
+  font-family: var(--font-tech);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.hud-autosize-pill {
+  background: rgba(34, 197, 94, 0.15);
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  color: #4ade80;
+  font-family: var(--font-tech);
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+/* ========================================================
+   STUDIO EDIT MODE (SIZE, HEIGHT, LENGTH & ARTWORK TRANSFORM)
+   ======================================================== */
+.studio-edit-mode-box {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(20, 20, 27, 0.72);
+  border-radius: 12px;
+  padding: 16px;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.studio-edit-mode-box.edit-mode-highlight {
+  border-color: var(--primary, #ff1e42);
+  box-shadow: 0 0 0 3px rgba(255, 30, 66, 0.2);
+}
+
+.edit-mode-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.btn-reset-edit {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #e2e8f0;
+  font-family: var(--font-tech);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.btn-reset-edit:hover {
+  border-color: var(--primary, #ff1e42);
+  color: #ffffff;
+}
+
+.edit-sliders-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.edit-slider-dual {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.edit-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.slider-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.slider-num-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-tech);
+  font-size: 0.74rem;
+  color: #94a3b8;
+}
+
+.dim-num-input {
+  width: 60px;
+  padding: 3px 6px;
+  background: #0d0d12;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  color: #ffffff;
+  font-family: var(--font-tech);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.slider-val-pill {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--font-tech);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.studio-range-slider {
+  width: 100%;
+  accent-color: var(--primary, #ff1e42);
+  cursor: pointer;
+}
+
+/* ========================================================
+   BLENDER / MS PAINT DIRECT MANIPULATION TOOL DOCK
+   ======================================================== */
+.studio-tool-dock {
+  position: absolute;
+  top: 52px;
+  left: 12px;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px;
+  background: rgba(13, 13, 18, 0.88);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+}
+
+.tool-dock-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 36px;
+  padding: 2px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.tool-dock-btn span {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.tool-dock-btn small {
+  font-family: var(--font-tech);
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  margin-top: 2px;
+}
+
+.tool-dock-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.tool-dock-btn.active {
+  background: rgba(255, 30, 66, 0.2);
+  border-color: var(--primary, #ff1e42);
+  color: #ffffff;
+}
+
+.tool-dock-sep {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.12);
+  margin: 2px 4px;
+}
+
+/* Paint Sub-Bar (Brush Colors + Sizes) */
+.studio-paint-subbar {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 14px;
+  background: rgba(13, 13, 18, 0.92);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+.paint-color-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.paint-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.paint-dot.active {
+  transform: scale(1.2);
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px var(--primary, #ff1e42);
+}
+
+.paint-size-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-left: 1px solid rgba(255, 255, 255, 0.15);
+  padding-left: 10px;
+}
+
+.paint-size-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid transparent;
+  color: #cbd5e1;
+  font-family: var(--font-tech);
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.paint-size-btn.active {
+  background: var(--primary, #ff1e42);
+  color: #ffffff;
+}
+
+.compact-dim-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.compact-dim-field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.compact-dim-field .dim-num-input {
+  width: 100%;
+  height: 36px;
+}
+
+.dim-times {
+  color: #64748b;
+  font-size: 1.1rem;
+  padding-bottom: 6px;
+}
+
+/* ========================================================
+   CUTTLE-STYLE 2D LASER BLUEPRINT & PARAMETRIC INSPECTOR
+   ======================================================== */
+.cuttle-blueprint-stage {
+  position: relative;
+  width: 100%;
+  height: 410px;
+  background: #f8fafc;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.cuttle-blueprint-stage canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.cuttle-dim-pill {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  background: rgba(15, 23, 42, 0.88);
+  color: #f8fafc;
+  font-family: var(--font-tech);
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 5px 12px;
+  border-radius: 8px;
+  letter-spacing: 0.4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.cuttle-download-svg-btn {
+  position: absolute;
+  bottom: 12px;
+  right: 14px;
+  background: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-family: var(--font-tech);
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.38);
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.cuttle-download-svg-btn:hover {
+  background: #1d4ed8;
+  transform: translateY(-1px);
+}
+
+.cuttle-symbol-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.symbol-bar-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #94a3b8;
+  margin-right: 4px;
+}
+
+.cuttle-sym-btn {
+  background: #1a1a22;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.cuttle-sym-btn:hover {
+  border-color: var(--primary, #ff1e42);
+  transform: translateY(-1px);
+}
+
+.cuttle-inspector-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cuttle-accordion {
+  background: rgba(20, 20, 27, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+
+.cuttle-accordion summary {
+  font-family: var(--font-tech);
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #f8fafc;
+  cursor: pointer;
+  user-select: none;
+}
+
+.cuttle-param-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.cuttle-param-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.cuttle-param-row .dim-num-input {
+  width: 100%;
+  height: 34px;
+}
