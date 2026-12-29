@@ -12,19 +12,34 @@
     <div class="product-detail-layout">
       <!-- Left Column: Interactive Product Live Mockup & Preview -->
       <div class="product-customizer-preview-box">
-        <% const isTextKeychain = ['acrylic-cut', 'name-engraved-keychain', 'acrylic-engrave'].includes(product.customizerType); %>
-        <div class="preview-stage-container preview-stage-3d" id="previewStage">
-          <% if (isTextKeychain) { %>
-            <!-- Cuttle-Style 2D Laser Blueprint Canvas (Default on Keychains, 1-click switch to 3D) -->
-            <div class="cuttle-blueprint-stage" id="cuttleBlueprintWrap">
-              <canvas id="cuttleBlueprintCanvas" width="700" height="410" data-cut-mode="<%= product.customizerType === 'acrylic-cut' ? 'true' : 'false' %>" data-default-text="<%= product.customizerType === 'acrylic-cut' ? 'ARJUN' : product.id === 10 ? 'GOODYGUYS' : 'Alex' %>" data-default-font="<%= product.customizerType === 'acrylic-cut' || product.id === 10 ? 'Space Grotesk' : 'Dancing Script' %>"></canvas>
-              <div class="cuttle-dim-pill" id="cuttleDimReadout">↔ 76 mm   ↕ 28 mm</div>
-              <button type="button" class="cuttle-download-svg-btn" onclick="window.cuttleStudio?.downloadSVG()">⬇ Download SVG</button>
+        <% const isAnyKeychain = ['acrylic-cut', 'name-engraved-keychain', 'acrylic-engrave', 'image-engraved-keychain'].includes(product.customizerType); %>
+        <% if (isAnyKeychain) { %>
+          <div class="preview-stage-container" id="previewStage" style="background: #0c0d10; border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 390px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+              <span style="font-weight: 700; font-size: 0.9rem; color: #fff;">✨ Live Laser DXF Studio</span>
+              <div style="display: flex; gap: 6px; align-items: center;">
+                <span id="kcDimReadout" style="font-family: monospace; font-size: 0.76rem; background: #1c1f27; border: 1px solid #2a2e39; padding: 3px 9px; border-radius: 6px; color: #fff;">— × — mm</span>
+                <span id="kcPathReadout" style="font-family: monospace; font-size: 0.76rem; background: #1c1f27; border: 1px solid #2a2e39; padding: 3px 9px; border-radius: 6px; color: #9ca3af;">0 paths</span>
+              </div>
             </div>
-          <% } %>
+
+            <div style="position: relative; flex: 1; min-height: 310px; background-color: #090a0d; background-image: linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px); background-size: 26px 26px; border: 1px solid #222631; border-radius: 12px; overflow: hidden; padding: 14px; display: grid; place-items: center;">
+              <svg id="kcPreviewSvg" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: 100%; max-height: 340px; touch-action: none;" role="img" aria-label="Live Keychain Laser Preview"></svg>
+              <div id="kcEmptyHint" hidden style="position: absolute; color: #9ca3af; font-size: 0.9rem; text-align: center; padding: 16px;">
+                <%= product.customizerType === 'image-engraved-keychain' ? '📸 Upload a photo or logo on the right to generate your laser-ready DXF preview' : '✍️ Type a name on the right to generate your laser-ready DXF preview' %>
+              </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: #9ca3af; flex-wrap: wrap; gap: 8px;">
+              <span>🔴 Red = Laser Cut &nbsp;•&nbsp; 🔵 Blue = Laser Engrave &nbsp;•&nbsp; 🟠 Drag hole circle to move</span>
+              <span>AutoCAD R12 DXF (mm)</span>
+            </div>
+          </div>
+        <% } else { %>
+        <div class="preview-stage-container preview-stage-3d" id="previewStage">
 
           <!-- Blender / Paint Style Direct Manipulation Tool Dock -->
-          <div class="studio-tool-dock" id="studioToolDock" role="toolbar" aria-label="3D Studio Tools" style="<%= isTextKeychain ? 'display: none;' : '' %>">
+          <div class="studio-tool-dock" id="studioToolDock" role="toolbar" aria-label="3D Studio Tools">
             <button type="button" class="tool-dock-btn active" data-tool="orbit" onclick="window.studio3D?.setTool('orbit')" title="Orbit 3D View (V)">
               <span>🔄</span><small>Orbit</small>
             </button>
@@ -68,13 +83,13 @@
           </div>
 
           <!-- True Interactive WebGL 3D Studio Viewport (Three.js) -->
-          <div class="product-3d-canvas-wrap" id="product3DCanvasWrap" data-customizer-type="<%= product.customizerType %>" data-product-id="<%= product.id %>" style="<%= isTextKeychain ? 'display: none;' : '' %>">
+          <div class="product-3d-canvas-wrap" id="product3DCanvasWrap" data-customizer-type="<%= product.customizerType %>" data-product-id="<%= product.id %>">
             <div class="studio-3d-loading">Loading 3D Studio...</div>
           </div>
 
-          <div class="studio-3d-hud-top-right" id="studio3dHudTopRight" style="<%= isTextKeychain ? 'display: none;' : '' %>">
+          <div class="studio-3d-hud-top-right" id="studio3dHudTopRight">
             <span class="hud-3d-hint" id="studioTransformHud">Orbit (V) &bull; Drag on 3D Canvas</span>
-            <% if (product.customizerType === 'acrylic-cut' || product.customizerType === 'name-engraved-keychain' || product.customizerType === 'acrylic-engrave' || product.customizerType === 'name-lamp') { %>
+            <% if (product.customizerType === 'name-lamp') { %>
               <span class="hud-autosize-pill" id="acrylicAutoSizeBadge">Auto-Sized</span>
             <% } %>
           </div>
@@ -111,9 +126,6 @@
               <% } else if (product.customizerType === 'tshirt') { %>
                 <button type="button" class="btn-view-pill active" id="btnShirtFront" onclick="switchTshirtSide('front')">Front View</button>
                 <button type="button" class="btn-view-pill" id="btnShirtBack" onclick="switchTshirtSide('back')">Back View</button>
-              <% } else if (isTextKeychain) { %>
-                <button type="button" class="btn-view-pill active" id="btnView2DBlueprint" onclick="switchKeychainStudioMode('2d')">📐 2D Laser Blueprint</button>
-                <button type="button" class="btn-view-pill" id="btnView3DAcrylic" onclick="switchKeychainStudioMode('3d')">🧊 3D Acrylic View</button>
               <% } else { %>
                 <button type="button" class="btn-view-pill active" onclick="window.studio3D?.resetView()">Reset 3D View</button>
               <% } %>
@@ -125,6 +137,7 @@
             <button type="button" class="btn btn-sm btn-outline" id="toggleLampLightBtn" style="margin-top: 8px; width: 100%;">💡 Toggle Lamp Light (On/Off)</button>
           <% } %>
         </div>
+        <% } %>
 
         <!-- Sticky Studio Quick-Add Bar (Lives in sticky left column so right-column inputs are never occluded) -->
         <div class="studio-sticky-checkout-bar">
@@ -462,118 +475,59 @@
           <% } %>
 
           <!-- 4. ACRYLIC NAME CUT (Laser Cutter: Rectangular Transparent Plate with Cut-Through Letters) -->
-          <% if (product.customizerType === 'acrylic-cut') { %>
-            <div class="customizer-card-section">
-              <label class="section-label-bold" for="laserFontSelect">1. Select Font Style (Word / Typography)</label>
-              <div class="font-dropdown-wrapper">
-                <select id="laserFontSelect" name="fontStyle" class="form-input form-input-select font-toolbar-select" onchange="applyLaserFont(this.value)">
-                  <option value="Dancing Script" style="font-family: 'Dancing Script', cursive;">✍️ Dancing Script (Calligraphy Cursive)</option>
-                  <option value="Bebas Neue" style="font-family: 'Bebas Neue', sans-serif;">💥 Bebas Neue (Bold Streetwear Block)</option>
-                  <option value="Space Grotesk" style="font-family: 'Space Grotesk', sans-serif;" selected>⚡ Space Grotesk (Modern Tech Sans)</option>
-                  <option value="Playfair Display" style="font-family: 'Playfair Display', serif;">✨ Playfair Display (Luxury Serif)</option>
-                  <option value="Permanent Marker" style="font-family: 'Permanent Marker', cursive;">🎨 Permanent Marker (Urban Brush)</option>
-                  <option value="Courier Prime" style="font-family: 'Courier Prime', monospace;">📟 Courier Prime (Typewriter Monospace)</option>
-                  <option value="Pacifico" style="font-family: 'Pacifico', cursive;">🌊 Pacifico (Smooth Flow)</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="customizer-card-section">
-              <label class="section-label-bold" for="laserNameInput">2. Enter Name &amp; Symbols <span class="req-star">*</span></label>
-              <input type="text" id="laserNameInput" name="customText" required placeholder="Type the name (e.g. ARJUN, PRIYA, NAVEEN)" class="form-input form-input-lg font-preview-input" oninput="updateLiveLaserCut(this.value)" style="font-family: 'Space Grotesk', sans-serif; letter-spacing: 2px;">
-              <div class="cuttle-symbol-bar">
-                <span class="symbol-bar-label">Insert Symbol:</span>
-                <% ['❤️', '★', '⚡', '🐾', '🎵', '👑', '🔥', '✨'].forEach(sym => { %>
-                  <button type="button" class="cuttle-sym-btn" onclick="window.cuttleStudio?.insertSymbol('<%= sym %>')"><%= sym %></button>
-                <% }) %>
-              </div>
-              <span class="field-hint">💡 Purple/red = Laser operation; black outline = Cut contour (Max 200mm × 30mm).</span>
-            </div>
-
-            <!-- Cuttle-Style Parametric Options (Typography, Outline, Hole Options) -->
-            <div class="customizer-card-section cuttle-inspector-box">
-              <details class="cuttle-accordion" open>
-                <summary>⚙️ Typography, Size &amp; Outline</summary>
-                <div class="cuttle-param-grid">
-                  <label class="cuttle-param-row">
-                    <span>Font Size (pt)</span>
-                    <input type="number" min="36" max="120" value="72" class="dim-num-input" oninput="window.cuttleStudio?.setParam('sizePt', parseFloat(this.value) || 72)">
-                  </label>
-                  <label class="cuttle-param-row">
-                    <span>Outline Offset (mm)</span>
-                    <input type="number" min="1" max="8" step="0.5" value="3.0" class="dim-num-input" oninput="window.cuttleStudio?.setParam('outlineMm', parseFloat(this.value) || 3)">
-                  </label>
-                  <label class="cuttle-param-row">
-                    <span>Letter Spacing (%)</span>
-                    <input type="number" min="-15" max="30" step="1" value="0" class="dim-num-input" oninput="window.cuttleStudio?.setParam('letterSpacingPct', parseFloat(this.value) || 0)">
-                  </label>
-                  <label class="cuttle-param-row">
-                    <span>Thicken (%)</span>
-                    <input type="number" min="0" max="25" step="1" value="0" class="dim-num-input" oninput="window.cuttleStudio?.setParam('thickenPct', parseFloat(this.value) || 0)">
-                  </label>
-                </div>
-              </details>
-
-              <details class="cuttle-accordion">
-                <summary>⭕ Hole Options (Keyring Hole)</summary>
-                <div class="cuttle-param-grid">
-                  <label class="cuttle-param-row">
-                    <span>Hole Diameter (mm)</span>
-                    <input type="number" min="2.5" max="8" step="0.5" value="4.5" class="dim-num-input" oninput="window.cuttleStudio?.setParam('holeDiameterMm', parseFloat(this.value) || 4.5)">
-                  </label>
-                  <label class="cuttle-param-row">
-                    <span>Hole Outline (mm)</span>
-                    <input type="number" min="1.5" max="6" step="0.5" value="3.0" class="dim-num-input" oninput="window.cuttleStudio?.setParam('holeOutlineMm', parseFloat(this.value) || 3)">
-                  </label>
-                  <label class="cuttle-param-row">
-                    <span>Hole Position (°)</span>
-                    <input type="number" min="-180" max="180" step="5" value="180" class="dim-num-input" oninput="window.cuttleStudio?.setParam('holePositionDeg', parseFloat(this.value) || 180)">
-                  </label>
-                </div>
-              </details>
-            </div>
-
-            <div class="customizer-card-section">
-              <label class="section-label-bold">3. Acrylic Color &amp; Material</label>
-              <div class="single-finish-card">
-                <div class="finish-icon-wrap">💎</div>
-                <div class="finish-info">
-                  <strong>Transparent Clear (Optical Cast Acrylic)</strong>
-                  <p>100% crystal-clear 4mm acrylic sheet with diamond-smooth laser polished edges. Currently offering pure transparent optical clarity.</p>
-                </div>
-                <span class="finish-badge">In Stock</span>
-                <input type="hidden" name="material" value="Transparent Clear (Optical Acrylic)">
-              </div>
-            </div>
-          <% } %>
-
-          <!-- 5. NAME ENGRAVED ACRYLIC KEYCHAIN (FULL INTERACTIVE DXF STUDIO) -->
-          <% if (product.customizerType === 'name-engraved-keychain' || product.customizerType === 'acrylic-engrave') { %>
+          <!-- 4 & 5 & 6. UNIFIED INTERACTIVE DXF KEYCHAIN STUDIO (Text Cut, Name Engraved, Rectangle Bar, Image Engraved) -->
+          <% if (isAnyKeychain) { %>
             <div class="kc-studio-wrapper" style="display: flex; flex-direction: column; gap: 14px;">
 
-              <!-- Live Interactive Vector Canvas -->
-              <div class="customizer-card-section" style="padding: 14px; background: #0c0d10; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-                  <label class="section-label-bold" style="margin: 0;">✨ Live Laser Keychain Studio</label>
-                  <div style="display: flex; gap: 6px; align-items: center;">
-                    <span id="kcDimReadout" style="font-family: monospace; font-size: 0.75rem; background: #1c1f27; border: 1px solid #2a2e39; padding: 3px 8px; border-radius: 6px; color: #fff;">— × — mm</span>
-                    <span id="kcPathReadout" style="font-family: monospace; font-size: 0.75rem; background: #1c1f27; border: 1px solid #2a2e39; padding: 3px 8px; border-radius: 6px; color: #9ca3af;">0 paths</span>
+              <% if (product.customizerType === 'image-engraved-keychain') { %>
+                <!-- Image-to-Laser-DXF Upload & Vectorization Controls -->
+                <div class="customizer-card-section">
+                  <label class="section-label-bold" for="kcImageInput">1. Upload Photo / Logo for Laser DXF <span class="req-star">*</span></label>
+                  <div class="file-dropzone">
+                    <input type="file" id="kcImageInput" name="customImage" accept="image/*" class="file-input-hidden" required>
+                    <label for="kcImageInput" class="dropzone-label">
+                      <span class="upload-icon">⚡</span>
+                      <span class="upload-title" id="kcImageLabel">Upload Photo, Couple Portrait, Pet, Logo or Sketch</span>
+                      <span class="upload-hint">Automatically converts your image into laser-ready R12 DXF paths</span>
+                    </label>
                   </div>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+                    <div>
+                      <label style="font-size: 0.76rem; color: #9ca3af; display: block; margin-bottom: 4px;" for="kcImageModeSelect">Laser Conversion Mode</label>
+                      <select id="kcImageModeSelect" class="form-input form-input-select">
+                        <option value="hatch">Photo Scanline Hatch (Portraits / Photos)</option>
+                        <option value="contour">Vector Outline Contour (Logos / Line Art)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label style="font-size: 0.76rem; color: #9ca3af; display: block; margin-bottom: 4px;" for="kcImageSizeInput">Image Size (mm)</label>
+                      <input id="kcImageSizeInput" type="number" value="34" min="10" max="120" step="1" class="form-input">
+                    </div>
+                  </div>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px;">
+                    <div>
+                      <label style="font-size: 0.76rem; color: #9ca3af;" for="kcImageThresholdInput">Contrast / Threshold: <strong id="kcImageThresholdVal">135</strong></label>
+                      <input id="kcImageThresholdInput" type="range" min="40" max="220" value="135" step="5" style="width: 100%;">
+                    </div>
+                    <div>
+                      <label style="font-size: 0.76rem; color: #9ca3af;" for="kcImageDetailInput">Laser Density: <strong id="kcImageDetailVal">24</strong></label>
+                      <input id="kcImageDetailInput" type="range" min="8" max="42" value="24" step="2" style="width: 100%;">
+                    </div>
+                  </div>
+                  <label style="display: flex; align-items: center; gap: 7px; font-size: 0.8rem; color: #e5e7eb; cursor: pointer; margin-top: 8px;">
+                    <input id="kcImageInvertInput" type="checkbox">
+                    <span>Invert light/dark areas (useful for dark backgrounds)</span>
+                  </label>
                 </div>
+              <% } %>
 
-                <div style="position: relative; width: 100%; height: 240px; background-color: #090a0d; background-image: linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px); background-size: 24px 24px; border: 1px solid #222631; border-radius: 10px; overflow: hidden; padding: 12px;">
-                  <svg id="kcPreviewSvg" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: 100%; touch-action: none;" role="img" aria-label="Live Keychain Laser Preview"></svg>
-                </div>
-
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 0.74rem; color: #9ca3af; flex-wrap: wrap; gap: 8px;">
-                  <span>🔴 Red = Laser Cut &nbsp;•&nbsp; 🔵 Blue = Laser Engrave &nbsp;•&nbsp; 🟠 Drag hole circle to move</span>
-                </div>
-              </div>
-
-              <!-- 1. Text & Layer -->
+              <!-- Text & Layer -->
               <div class="customizer-card-section">
-                <label class="section-label-bold" for="kcTextInput">1. Name or Text to Engrave / Cut <span class="req-star">*</span></label>
-                <input type="text" id="kcTextInput" name="customText" required maxlength="40" placeholder="Type name (e.g. Eleanor, Arjun, 07)" class="form-input form-input-lg" autocomplete="off">
+                <label class="section-label-bold" for="kcTextInput">
+                  <%= product.customizerType === 'image-engraved-keychain' ? '2. Optional Name or Date Below Image' : '1. Name or Text to Engrave / Cut' %>
+                  <% if (product.customizerType !== 'image-engraved-keychain') { %><span class="req-star">*</span><% } %>
+                </label>
+                <input type="text" id="kcTextInput" name="customText" <%= product.customizerType !== 'image-engraved-keychain' ? 'required' : '' %> maxlength="40" placeholder="<%= product.customizerType === 'image-engraved-keychain' ? 'Optional (e.g. Max / 24.10.2026)' : 'Type name (e.g. Eleanor, Arjun, 07)' %>" class="form-input form-input-lg" autocomplete="off">
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px;">
                   <div>
                     <label style="font-size: 0.76rem; color: #9ca3af; display: block; margin-bottom: 4px;" for="kcCaseSelect">Letter Case</label>
@@ -793,59 +747,6 @@
             </div>
           <% } %>
 
-          <!-- 6. IMAGE ENGRAVED ACRYLIC KEYCHAIN -->
-          <% if (product.customizerType === 'image-engraved-keychain') { %>
-            <div class="customizer-card-section">
-              <label class="section-label-bold">1. Upload Photo for Laser Vector Engraving <span class="req-star">*</span></label>
-              <div class="file-dropzone">
-                <input type="file" id="engraveImageFile" name="customImage" accept="image/*" class="file-input-hidden" onchange="handleImageUpload(event, 'LaserEngraveKeychain')" required>
-                <label for="engraveImageFile" class="dropzone-label">
-                  <span class="upload-icon">⚡</span>
-                  <span class="upload-title" id="engraveImageLabel">Upload Photo / Portrait / Pet / Car</span>
-                  <span class="upload-hint">Our laser atelier vectorizes your photo into permanent frosted engraving</span>
-                </label>
-              </div>
-            </div>
-
-            <div class="customizer-card-section">
-              <label class="section-label-bold" for="engraveImageTextInput">2. Optional Name or Date Below Engraving</label>
-              <input type="text" id="engraveImageTextInput" name="customText" placeholder="e.g. Max / Bruno / 24.10.2026" class="form-input" oninput="updateImageKeychainText(this.value)">
-              <span class="field-hint">💡 Heavy-duty stainless steel keyring included.</span>
-            </div>
-
-            <% if (product.shapes && product.shapes.length > 0) { %>
-              <div class="customizer-card-section">
-                <label class="section-label-bold">3. Select Keychain Acrylic Shape <span class="req-star">*</span></label>
-                <div class="radio-card-grid" style="grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));">
-                  <% product.shapes.forEach((sh, idx) => { %>
-                    <label class="radio-card <%= idx === 0 ? 'active' : '' %>">
-                      <input type="radio" name="shape" value="<%= sh %>" <%= idx === 0 ? 'checked' : '' %> onchange="updateImageKeychainShape(this.value)">
-                      <div class="card-radio-content">
-                        <div class="shape-visual-icon" style="margin-bottom: 8px; color: var(--primary);">
-                          <% if (sh.toLowerCase().includes('heart')) { %>
-                            <svg width="28" height="28" viewBox="0 0 24 24" fill="rgba(255,23,68,0.18)" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                          <% } else if (sh.toLowerCase().includes('circle') || sh.toLowerCase().includes('round')) { %>
-                            <svg width="28" height="28" viewBox="0 0 24 24" fill="rgba(255,23,68,0.18)" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle></svg>
-                          <% } else if (sh.toLowerCase().includes('square')) { %>
-                            <svg width="28" height="28" viewBox="0 0 24 24" fill="rgba(255,23,68,0.18)" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect></svg>
-                          <% } else if (sh.toLowerCase().includes('rounded') || sh.toLowerCase().includes('bar')) { %>
-                            <svg width="34" height="24" viewBox="0 0 34 24" fill="rgba(255,23,68,0.18)" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="30" height="18" rx="8"></rect></svg>
-                          <% } else if (sh.toLowerCase().includes('rectangle')) { %>
-                            <svg width="36" height="24" viewBox="0 0 36 24" fill="rgba(255,23,68,0.18)" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="32" height="16" rx="2"></rect></svg>
-                          <% } else { %>
-                            <svg width="28" height="28" viewBox="0 0 24 24" fill="rgba(255,23,68,0.18)" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                          <% } %>
-                        </div>
-                        <strong><%= sh %></strong>
-                        <span class="card-price" style="font-size: 0.78rem; color: #86efac;">Keyring Included • ₹100</span>
-                      </div>
-                    </label>
-                  <% }) %>
-                </div>
-              </div>
-            <% } %>
-          <% } %>
-
           <!-- 8. ENGRAVED IMAGE IN A STAND (DESK PLAQUE WITH WOODEN BASE) -->
           <% if (product.customizerType === 'desk-plaque') { %>
             <div class="customizer-card-section">
@@ -1041,6 +942,7 @@
               : { minW: 80, maxW: 220, defW: 160, minH: 80, maxH: 220, defH: 160, unit: 'mm', label: 'LED Plate Dimensions (Max 220mm × 220mm)' };
           %>
 
+          <% if (!isAnyKeychain) { %>
           <!-- Compact Physical Dimensions Bar (All direct Move/Scale/Rotate/Paint is on the 3D Canvas) -->
           <div class="customizer-card-section studio-edit-mode-box" id="studioEditModePanel">
             <div class="edit-mode-header">
@@ -1065,6 +967,7 @@
               </label>
             </div>
           </div>
+          <% } %>
 
           <!-- Quantity Selector -->
           <div class="customizer-card-section qty-section">
@@ -1129,6 +1032,7 @@
 <% } %>
 
 <!-- Three.js Local Import Map & Unified 3D Studio Engine -->
+<% if (!['acrylic-cut', 'name-engraved-keychain', 'acrylic-engrave', 'image-engraved-keychain'].includes(product.customizerType)) { %>
 <script type="importmap">
 {
   "imports": {
@@ -1138,7 +1042,7 @@
 }
 </script>
 <script type="module" src="/js/product-3d-studio.js"></script>
-<script src="/js/cuttle-keychain.js" defer></script>
+<% } %>
 
 <!-- Client-side Interactive Customizer Controller Script -->
 <script>
@@ -1834,15 +1738,16 @@
   }
 </script>
 
-<% if (product.customizerType === 'name-engraved-keychain' || product.customizerType === 'acrylic-engrave') { %>
+<% if (['acrylic-cut', 'name-engraved-keychain', 'acrylic-engrave', 'image-engraved-keychain'].includes(product.customizerType)) { %>
   <script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script>
     window.KEYCHAIN_STUDIO_CONFIG = {
       productId: <%= product.id %>,
+      customizerType: <%- JSON.stringify(product.customizerType) %>,
       prefillSpecs: <%- JSON.stringify(typeof prefillSpecs !== 'undefined' && prefillSpecs ? prefillSpecs : null) %>
     };
   </script>
-  <script src="/js/keychain-dxf-studio.js?v=1"></script>
+  <script src="/js/keychain-dxf-studio.js?v=2"></script>
 <% } %>
 
 <%- include('partials/footer') %>
