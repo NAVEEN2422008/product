@@ -32,11 +32,10 @@
           Handcrafted on demand for you by <strong>GOODYGUYS</strong>.
         </p>
 
-        <!-- CTA Buttons with Urban Threads & Creator styling -->
+        <!-- CTA Buttons with Urban Threads & Creator styling (2 balanced CTAs) -->
         <div class="hero-cta-group">
-          <a href="#the-drop" class="btn-streetwear-volt">SHOP THE DROP &rarr;</a>
-          <a href="/products/1" class="btn-streetwear-ghost">CUSTOMIZE T-SHIRT</a>
-          <a href="/products/5" class="btn-streetwear-orange">⚡ LASER CUT ACRYLIC</a>
+          <a href="/products/1" class="btn-streetwear-volt">CUSTOMIZE NOW &rarr;</a>
+          <a href="#the-drop" class="btn-streetwear-ghost">SHOP THE DROP</a>
         </div>
 
         <!-- 4 Key Icon Features -->
@@ -63,8 +62,29 @@
       <!-- Right Column: Realistic Streetwear Model & Sticker Badges -->
       <div class="hero-visual-col">
         <div class="hero-model-poster-wrap">
+          <!-- Interactive Live Studio Preview Badge -->
+          <a href="/products/1" class="hero-live-studio-badge" title="Open Live 3D &amp; Print Customizer Studio">
+            <span class="live-pulse-dot" aria-hidden="true"></span>
+            <span>LIVE STUDIO PREVIEW</span>
+            <span class="live-badge-arrow">&rarr;</span>
+          </a>
+
           <!-- Modern Web Guidance: LCP Image Prioritization with Explicit Dimensions to Prevent CLS -->
           <img src="/images/hero-streetwear-model.jpg" alt="GOODYGUYS Streetwear Model" class="hero-model-img" fetchpriority="high" decoding="async" width="600" height="600">
+
+          <!-- Interactive Product Hotspot Callouts -->
+          <a href="/products/1" class="hero-hotspot hotspot-apparel" aria-label="Customize Heavyweight Streetwear Tee">
+            <span class="hotspot-ping" aria-hidden="true"></span>
+            <span class="hotspot-label">👕 Custom Tee &bull; ₹300</span>
+          </a>
+          <a href="/products/3" class="hero-hotspot hotspot-mug" aria-label="Customize 3D Ceramic Mug">
+            <span class="hotspot-ping" aria-hidden="true"></span>
+            <span class="hotspot-label">☕ 3D Mug Studio &bull; ₹150</span>
+          </a>
+          <a href="/products/4" class="hero-hotspot hotspot-laser" aria-label="Customize Laser Cut Acrylic">
+            <span class="hotspot-ping" aria-hidden="true"></span>
+            <span class="hotspot-label">⚡ 0.05mm Laser Cut &bull; ₹100</span>
+          </a>
           
           <!-- Streetwear Sticker Badges Stack -->
           <div class="streetwear-sticker-stack">
@@ -135,7 +155,7 @@
               </span>
             </div>
             <div class="marquee-card-info">
-              <span class="marquee-card-cat"><%= prod.category.replace('-', ' ').toUpperCase() %></span>
+              <span class="marquee-card-cat"><%= prod.category.replace(/-/g, ' ').toUpperCase() %></span>
               <strong class="marquee-prod-name"><%= prod.name.toUpperCase() %></strong>
               <div class="marquee-card-footer">
                 <span class="marquee-price">₹<%= prod.price %></span>
@@ -222,7 +242,7 @@
 
           <!-- Card Details -->
           <div class="card-body">
-            <span class="card-category-tag"><%= product.category.replace('-', ' ').toUpperCase() %></span>
+            <span class="card-category-tag"><%= product.category.replace(/-/g, ' ').toUpperCase() %></span>
             <h3 class="card-product-title">
               <a href="/products/<%= product.id %>"><%= product.name.toUpperCase() %></a>
             </h3>

@@ -51,14 +51,14 @@
     </div>
 
     <!-- Navigation Tabs -->
-    <div class="account-tabs" style="display: flex; gap: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); margin-bottom: 28px; overflow-x: auto; padding-bottom: 2px;">
-      <button type="button" id="tabOrdersBtn" onclick="switchAccountTab('orders')" style="background: transparent; border: none; border-bottom: 3px solid #ff1744; color: #ffffff; padding: 12px 20px; font-family: 'Space Grotesk', sans-serif; font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: all 0.2s; white-space: nowrap;">
+    <div class="account-tabs" style="display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); margin-bottom: 28px; padding-bottom: 2px;">
+      <button type="button" id="tabOrdersBtn" onclick="switchAccountTab('orders')" style="background: transparent; border: none; border-bottom: 3px solid #ff1744; color: #ffffff; padding: 12px 16px; font-family: 'Space Grotesk', sans-serif; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: color 0.2s, border-color 0.2s; white-space: nowrap;">
         📦 Order History &amp; Tracking (<%= orders.length %>)
       </button>
-      <button type="button" id="tabDesignsBtn" onclick="switchAccountTab('designs')" style="background: transparent; border: none; border-bottom: 3px solid transparent; color: #888888; padding: 12px 20px; font-family: 'Space Grotesk', sans-serif; font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: all 0.2s; white-space: nowrap;">
+      <button type="button" id="tabDesignsBtn" onclick="switchAccountTab('designs')" style="background: transparent; border: none; border-bottom: 3px solid transparent; color: #888888; padding: 12px 16px; font-family: 'Space Grotesk', sans-serif; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: color 0.2s, border-color 0.2s; white-space: nowrap;">
         🎨 My Saved Designs &amp; Artwork (<%= savedDesigns.length %>)
       </button>
-      <button type="button" id="tabProfileBtn" onclick="switchAccountTab('profile')" style="background: transparent; border: none; border-bottom: 3px solid transparent; color: #888888; padding: 12px 20px; font-family: 'Space Grotesk', sans-serif; font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: all 0.2s; white-space: nowrap;">
+      <button type="button" id="tabProfileBtn" onclick="switchAccountTab('profile')" style="background: transparent; border: none; border-bottom: 3px solid transparent; color: #888888; padding: 12px 16px; font-family: 'Space Grotesk', sans-serif; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: color 0.2s, border-color 0.2s; white-space: nowrap;">
         👤 Profile &amp; Campus Address
       </button>
     </div>

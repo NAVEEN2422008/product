@@ -12,48 +12,76 @@
     <div class="product-detail-layout">
       <!-- Left Column: Interactive Product Live Mockup & Preview -->
       <div class="product-customizer-preview-box">
-        <div class="preview-stage-container" id="previewStage">
-          <!-- Main Product Illustration/Mockup -->
-          <% if (product.customizerType === 'mug') { %>
-            <!-- Interactive 3D Ceramic Mug Studio Canvas -->
-            <div class="interactive-mug-stage" id="mugStage3D">
-              <div class="mug-3d-scene">
-                <div class="mug-3d-cup" id="mug3dCup">
-                  <div class="mug-rim-top"></div>
-                  <div class="mug-handle"></div>
-                  <div class="mug-body-cylinder" id="mugCylinderBody">
-                    <div class="mug-artwork-slot mug-slot-left" id="mugSlotLeft" style="display: none;">
-                      <img id="mugLiveImgLeft" src="" alt="Left Artwork" style="display:none;">
-                      <span class="slot-placeholder" id="placeholderLeft">Side 1 (Left)</span>
-                    </div>
-                    <div class="mug-artwork-slot mug-slot-center" id="mugSlotCenter">
-                      <img id="mugLiveImgCenter" src="" alt="Center Artwork" style="display:none;">
-                      <span class="slot-placeholder" id="placeholderCenter">Your Design Here</span>
-                    </div>
-                    <div class="mug-artwork-slot mug-slot-right" id="mugSlotRight" style="display: none;">
-                      <img id="mugLiveImgRight" src="" alt="Right Artwork" style="display:none;">
-                      <span class="slot-placeholder" id="placeholderRight">Side 3 (Right)</span>
-                    </div>
-                    <div class="mug-sheen-overlay"></div>
-                  </div>
-                  <div class="mug-base-shadow"></div>
-                </div>
-              </div>
+        <% const isTextKeychain = ['acrylic-cut', 'name-engraved-keychain', 'acrylic-engrave'].includes(product.customizerType); %>
+        <div class="preview-stage-container preview-stage-3d" id="previewStage">
+          <% if (isTextKeychain) { %>
+            <!-- Cuttle-Style 2D Laser Blueprint Canvas (Default on Keychains, 1-click switch to 3D) -->
+            <div class="cuttle-blueprint-stage" id="cuttleBlueprintWrap">
+              <canvas id="cuttleBlueprintCanvas" width="700" height="410" data-cut-mode="<%= product.customizerType === 'acrylic-cut' ? 'true' : 'false' %>" data-default-text="<%= product.customizerType === 'acrylic-cut' ? 'ARJUN' : product.id === 10 ? 'GOODYGUYS' : 'Alex' %>" data-default-font="<%= product.customizerType === 'acrylic-cut' || product.id === 10 ? 'Space Grotesk' : 'Dancing Script' %>"></canvas>
+              <div class="cuttle-dim-pill" id="cuttleDimReadout">↔ 76 mm   ↕ 28 mm</div>
+              <button type="button" class="cuttle-download-svg-btn" onclick="window.cuttleStudio?.downloadSVG()">⬇ Download SVG</button>
             </div>
-          <% } else { %>
-            <img src="<%= product.image %>" alt="<%= product.name %>" class="preview-base-img" id="baseMockupImg">
           <% } %>
-          
-          <!-- Clean Product Image Display (No floating text overlays on top of the product photo) -->
 
-          <!-- Live Overlay: For Lamp with Toggleable Glow -->
-          <% if (product.customizerType === 'engraved-lamp' || product.customizerType === 'name-lamp') { %>
-            <div class="live-lamp-glow" id="lampGlowEffect"></div>
-          <% } %>
+          <!-- Blender / Paint Style Direct Manipulation Tool Dock -->
+          <div class="studio-tool-dock" id="studioToolDock" role="toolbar" aria-label="3D Studio Tools" style="<%= isTextKeychain ? 'display: none;' : '' %>">
+            <button type="button" class="tool-dock-btn active" data-tool="orbit" onclick="window.studio3D?.setTool('orbit')" title="Orbit 3D View (V)">
+              <span>🔄</span><small>Orbit</small>
+            </button>
+            <button type="button" class="tool-dock-btn" data-tool="move" onclick="window.studio3D?.setTool('move')" title="Grab / Move Design (G)">
+              <span>✥</span><small>Move</small>
+            </button>
+            <button type="button" class="tool-dock-btn" data-tool="scale" onclick="window.studio3D?.setTool('scale')" title="Scale Design Size (S)">
+              <span>⤢</span><small>Scale</small>
+            </button>
+            <button type="button" class="tool-dock-btn" data-tool="rotate" onclick="window.studio3D?.setTool('rotate')" title="Rotate (R)">
+              <span>⟳</span><small>Rotate</small>
+            </button>
+            <button type="button" class="tool-dock-btn" data-tool="dimensions" onclick="window.studio3D?.setTool('dimensions')" title="Drag to Resize Product Width/Height (D)">
+              <span>📐</span><small>Size</small>
+            </button>
+            <div class="tool-dock-sep"></div>
+            <button type="button" class="tool-dock-btn" data-tool="brush" onclick="window.studio3D?.setTool('brush')" title="Paint Brush on 3D Model (B)">
+              <span>🖌️</span><small>Brush</small>
+            </button>
+            <button type="button" class="tool-dock-btn" data-tool="eraser" onclick="window.studio3D?.setTool('eraser')" title="Eraser (E)">
+              <span>🧽</span><small>Erase</small>
+            </button>
+            <button type="button" class="tool-dock-btn" onclick="window.studio3D?.undoPaint()" title="Undo Stroke (Ctrl+Z)">
+              <span>↩️</span><small>Undo</small>
+            </button>
+          </div>
+
+          <!-- Paint Sub-Bar (Visible when Brush or Eraser is active) -->
+          <div class="studio-paint-subbar" id="studioPaintSubbar" style="display: none;">
+            <div class="paint-color-dots">
+              <% ['#FF1E42', '#FF5A00', '#FFFFFF', '#0B0B0B', '#FACC15', '#38BDF8', '#4ADE80'].forEach((hex, idx) => { %>
+                <button type="button" class="paint-dot <%= idx === 0 ? 'active' : '' %>" style="background: <%= hex %>;" onclick="selectStudioBrushColor(this, '<%= hex %>')" aria-label="Brush color <%= hex %>"></button>
+              <% }) %>
+            </div>
+            <div class="paint-size-pills">
+              <button type="button" class="paint-size-btn" onclick="selectStudioBrushSize(this, 6)">S</button>
+              <button type="button" class="paint-size-btn active" onclick="selectStudioBrushSize(this, 12)">M</button>
+              <button type="button" class="paint-size-btn" onclick="selectStudioBrushSize(this, 24)">L</button>
+              <button type="button" class="paint-size-btn clear-btn" onclick="window.studio3D?.clearPaint()">Clear</button>
+            </div>
+          </div>
+
+          <!-- True Interactive WebGL 3D Studio Viewport (Three.js) -->
+          <div class="product-3d-canvas-wrap" id="product3DCanvasWrap" data-customizer-type="<%= product.customizerType %>" data-product-id="<%= product.id %>" style="<%= isTextKeychain ? 'display: none;' : '' %>">
+            <div class="studio-3d-loading">Loading 3D Studio...</div>
+          </div>
+
+          <div class="studio-3d-hud-top-right" id="studio3dHudTopRight" style="<%= isTextKeychain ? 'display: none;' : '' %>">
+            <span class="hud-3d-hint" id="studioTransformHud">Orbit (V) &bull; Drag on 3D Canvas</span>
+            <% if (product.customizerType === 'acrylic-cut' || product.customizerType === 'name-engraved-keychain' || product.customizerType === 'acrylic-engrave' || product.customizerType === 'name-lamp') { %>
+              <span class="hud-autosize-pill" id="acrylicAutoSizeBadge">Auto-Sized</span>
+            <% } %>
+          </div>
 
           <!-- Live Overlay: Uploaded Image Preview Thumbnail -->
           <div class="uploaded-img-preview-badge" id="imagePreviewContainer" style="display: none;">
-            <img id="imagePreviewThumb" src="" alt="Uploaded Graphic">
+            <img id="imagePreviewThumb" alt="Uploaded Graphic">
             <span class="preview-check" id="previewCheckText">✓ Graphic Loaded</span>
           </div>
 
@@ -62,28 +90,51 @@
           <% } %>
         </div>
 
-        <!-- Interactive Preview Controls -->
+        <!-- Interactive 3D Preview Controls -->
         <div class="preview-controls-bar">
-          <% if (product.customizerType === 'mug') { %>
-            <div class="mug-view-toolbar">
-              <span class="toolbar-label">🔄 Rotate 3D Mug View:</span>
-              <div class="btn-group-sm">
-                <button type="button" class="btn-view-pill active" id="btnMugFront" onclick="rotateMugView('front')">● Front</button>
-                <button type="button" class="btn-view-pill" id="btnMugLeft" onclick="rotateMugView('left')">⟲ Left Side</button>
-                <button type="button" class="btn-view-pill" id="btnMugRight" onclick="rotateMugView('right')">⟳ Right Side</button>
-                <button type="button" class="btn-view-pill" id="btnMugSpin" onclick="toggleMugAutoSpin()">💫 Auto Spin</button>
-              </div>
+          <div class="mug-view-toolbar">
+            <span class="toolbar-label">🔄 3D Studio View:</span>
+            <div class="btn-group-sm mug-angle-thumbs">
+              <% if (product.customizerType === 'mug') { %>
+                <button type="button" class="btn-view-pill btn-angle-thumb active" id="btnMugFront" onclick="rotateMugView('front')">
+                  <svg class="angle-mini-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="5" width="10" height="14" rx="2"/><path d="M16 8h2a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/></svg>
+                  <span>Front</span>
+                </button>
+                <button type="button" class="btn-view-pill btn-angle-thumb" id="btnMugLeft" onclick="rotateMugView('left')">
+                  <svg class="angle-mini-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="5" width="10" height="14" rx="2"/><path d="M8 8H6a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h2"/></svg>
+                  <span>Left Side</span>
+                </button>
+                <button type="button" class="btn-view-pill btn-angle-thumb" id="btnMugRight" onclick="rotateMugView('right')">
+                  <svg class="angle-mini-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="5" width="10" height="14" rx="2"/><path d="M15 8h2a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/></svg>
+                  <span>Right Side</span>
+                </button>
+              <% } else if (product.customizerType === 'tshirt') { %>
+                <button type="button" class="btn-view-pill active" id="btnShirtFront" onclick="switchTshirtSide('front')">Front View</button>
+                <button type="button" class="btn-view-pill" id="btnShirtBack" onclick="switchTshirtSide('back')">Back View</button>
+              <% } else if (isTextKeychain) { %>
+                <button type="button" class="btn-view-pill active" id="btnView2DBlueprint" onclick="switchKeychainStudioMode('2d')">📐 2D Laser Blueprint</button>
+                <button type="button" class="btn-view-pill" id="btnView3DAcrylic" onclick="switchKeychainStudioMode('3d')">🧊 3D Acrylic View</button>
+              <% } else { %>
+                <button type="button" class="btn-view-pill active" onclick="window.studio3D?.resetView()">Reset 3D View</button>
+              <% } %>
+              <button type="button" class="btn-view-pill" id="btnEditModeToggle" onclick="toggleStudioEditMode()">✏️ Edit Size &amp; Fit</button>
+              <button type="button" class="btn-view-pill" id="btnStudioAutoSpin" onclick="toggleStudio3DSpin(this)">💫 Auto Spin</button>
             </div>
-          <% } %>
+          </div>
           <% if (product.customizerType === 'engraved-lamp' || product.customizerType === 'name-lamp') { %>
-            <button type="button" class="btn btn-sm btn-outline" id="toggleLampLightBtn">💡 Toggle Lamp Light (On/Off)</button>
+            <button type="button" class="btn btn-sm btn-outline" id="toggleLampLightBtn" style="margin-top: 8px; width: 100%;">💡 Toggle Lamp Light (On/Off)</button>
           <% } %>
-          <% if (product.customizerType === 'tshirt') { %>
-            <span class="preview-note">👕 Preview shows White/Bright Shirt canvas</span>
-          <% } %>
-          <% if (product.customizerType === 'acrylic-cut') { %>
-            <span class="preview-note">✂️ Simulation of 100% Cut-Through Acrylic Letters (Zero Engraving)</span>
-          <% } %>
+        </div>
+
+        <!-- Sticky Studio Quick-Add Bar (Lives in sticky left column so right-column inputs are never occluded) -->
+        <div class="studio-sticky-checkout-bar">
+          <div class="sticky-price-summary">
+            <span class="sticky-price-meta" id="stickyPriceBreakdown">1 &times; ₹<%= product.price.toLocaleString() %></span>
+            <strong class="sticky-price-total">₹<span id="stickyTotalValue"><%= product.price.toLocaleString() %></span></strong>
+          </div>
+          <button type="submit" form="customizerForm" class="btn btn-primary btn-add-cart">
+            <span><%= product.customizerType === 'tshirt' ? '🎨 Add T-Shirt — ₹' : '🛒 Add to Cart — ₹' %></span><span id="stickyBtnDynamicPrice"><%= product.price.toLocaleString() %></span>
+          </button>
         </div>
 
         <div class="studio-guarantee-box">
@@ -205,7 +256,7 @@
                 <!-- Back Text (visible when Both Sides chosen) -->
                 <div id="backTextWrapper" style="display: none;" class="form-group">
                   <label for="tshirtBackTextInput">Back Text / Number / Name:</label>
-                  <input type="text" id="tshirtBackTextInput" name="customTextBack" placeholder="e.g. Player Name or Jersey Number (e.g. 07)" class="form-input">
+                  <input type="text" id="tshirtBackTextInput" name="customTextBack" placeholder="e.g. Player Name or Jersey Number (e.g. 07)" class="form-input" oninput="updateTshirtBackSlogan(this.value)">
                 </div>
               </div>
             </div>
@@ -216,8 +267,8 @@
               <p class="section-helper">💡 We specialize in printing on crisp white and bright pastel shirts to guarantee maximum print resolution and vibrant colors.</p>
               <div class="color-options">
                 <% product.colors.forEach((color, i) => { %>
-                  <label class="color-option">
-                    <input type="radio" name="color" value="<%= color %>" <%= i === 0 ? 'checked' : '' %>>
+                  <label class="color-option <%= i === 0 ? 'active' : '' %>">
+                    <input type="radio" name="color" value="<%= color %>" <%= i === 0 ? 'checked' : '' %> onchange="updateTshirtColor(this.value)">
                     <span class="color-swatch-pill bright-pill" data-color="<%= color %>"><%= color %></span>
                   </label>
                 <% }) %>
@@ -292,7 +343,7 @@
 
               <!-- SINGLE / PANORAMIC DROPZONE -->
               <div id="mugSingleDropzoneWrap">
-                <label class="section-label-bold" id="mugSingleLabel">Upload Photo / Artwork for Mug <span class="req-star">*</span></label>
+                <label class="section-label-bold" id="mugSingleLabel">2. Upload Photo / Artwork for Mug <span class="req-star">*</span></label>
                 <div class="file-dropzone">
                   <input type="file" id="mugFile" name="customImage" accept="image/*" class="file-input-hidden" onchange="handleMugSingleUpload(event)">
                   <label for="mugFile" class="dropzone-label">
@@ -362,7 +413,8 @@
             <!-- Optional Custom Text on Mug -->
             <div class="customizer-card-section">
               <label class="section-label-bold" for="mugCustomText">4. Optional Text / Quote on Mug</label>
-              <input type="text" id="mugCustomText" name="customText" placeholder="e.g. Happy Birthday Dad! / World's Best Friend" class="form-input">
+              <input type="text" id="mugCustomText" name="customText" placeholder="e.g. Happy Birthday Dad! / World's Best Friend" class="form-input" oninput="updateMugLiveText(this.value)">
+              <span class="field-hint">💡 Text updates live on the 3D mug preview above.</span>
             </div>
 
             <!-- Ceramic Color -->
@@ -370,9 +422,9 @@
               <label class="section-label-bold">5. Mug Style</label>
               <div class="color-options">
                 <% product.colors.forEach((col, idx) => { %>
-                  <label class="color-option">
-                    <input type="radio" name="color" value="<%= col %>" <%= idx === 0 ? 'checked' : '' %>>
-                    <span class="color-swatch-pill"><%= col %></span>
+                  <label class="color-option <%= idx === 0 ? 'active' : '' %>">
+                    <input type="radio" name="color" value="<%= col %>" <%= idx === 0 ? 'checked' : '' %> onchange="updateMugStyle(this.value)">
+                    <span class="color-swatch-pill mug-style-pill" data-color="<%= col %>"><%= col %></span>
                   </label>
                 <% }) %>
               </div>
@@ -398,7 +450,7 @@
               <div class="radio-card-grid">
                 <% product.shapes.forEach((sh, idx) => { %>
                   <label class="radio-card <%= idx === 0 ? 'active' : '' %>">
-                    <input type="radio" name="shape" value="<%= sh %>" <%= idx === 0 ? 'checked' : '' %>>
+                    <input type="radio" name="shape" value="<%= sh %>" <%= idx === 0 ? 'checked' : '' %> onchange="updateMousepadShape(this.value)">
                     <div class="card-radio-content">
                       <strong><%= sh %></strong>
                       <span class="card-price">₹150</span>
@@ -427,24 +479,62 @@
             </div>
 
             <div class="customizer-card-section">
-              <label class="section-label-bold" for="laserNameInput">2. Enter Name to Cut Out Inside Rectangle <span class="req-star">*</span></label>
+              <label class="section-label-bold" for="laserNameInput">2. Enter Name &amp; Symbols <span class="req-star">*</span></label>
               <input type="text" id="laserNameInput" name="customText" required placeholder="Type the name (e.g. ARJUN, PRIYA, NAVEEN)" class="form-input form-input-lg font-preview-input" oninput="updateLiveLaserCut(this.value)" style="font-family: 'Space Grotesk', sans-serif; letter-spacing: 2px;">
-              <span class="field-hint">💡 Your input text and the rectangular acrylic plate below update live in the selected font!</span>
-            </div>
-
-            <!-- Live Visual Preview of Transparent Rectangular Acrylic with Cut-Out Letters -->
-            <div class="customizer-card-section">
-              <label class="section-label-bold">3. Live Precision Cut-Through Acrylic Preview</label>
-              <div class="acrylic-plate-simulator cut-mode" id="acrylicCutSimulator">
-                <div class="acrylic-keyring-hole" title="Laser Drilled Hole for Keyring"></div>
-                <div class="acrylic-plate-shine"></div>
-                <div class="acrylic-stencil-name" id="acrylicCutLiveName" style="font-family: 'Space Grotesk', sans-serif;">ARJUN</div>
-                <div class="acrylic-spec-badge">✂️ Transparent Rectangular Optical Acrylic &bull; Hollow Stencil Letters</div>
+              <div class="cuttle-symbol-bar">
+                <span class="symbol-bar-label">Insert Symbol:</span>
+                <% ['❤️', '★', '⚡', '🐾', '🎵', '👑', '🔥', '✨'].forEach(sym => { %>
+                  <button type="button" class="cuttle-sym-btn" onclick="window.cuttleStudio?.insertSymbol('<%= sym %>')"><%= sym %></button>
+                <% }) %>
               </div>
+              <span class="field-hint">💡 Purple/red = Laser operation; black outline = Cut contour (Max 200mm × 30mm).</span>
+            </div>
+
+            <!-- Cuttle-Style Parametric Options (Typography, Outline, Hole Options) -->
+            <div class="customizer-card-section cuttle-inspector-box">
+              <details class="cuttle-accordion" open>
+                <summary>⚙️ Typography, Size &amp; Outline</summary>
+                <div class="cuttle-param-grid">
+                  <label class="cuttle-param-row">
+                    <span>Font Size (pt)</span>
+                    <input type="number" min="36" max="120" value="72" class="dim-num-input" oninput="window.cuttleStudio?.setParam('sizePt', parseFloat(this.value) || 72)">
+                  </label>
+                  <label class="cuttle-param-row">
+                    <span>Outline Offset (mm)</span>
+                    <input type="number" min="1" max="8" step="0.5" value="3.0" class="dim-num-input" oninput="window.cuttleStudio?.setParam('outlineMm', parseFloat(this.value) || 3)">
+                  </label>
+                  <label class="cuttle-param-row">
+                    <span>Letter Spacing (%)</span>
+                    <input type="number" min="-15" max="30" step="1" value="0" class="dim-num-input" oninput="window.cuttleStudio?.setParam('letterSpacingPct', parseFloat(this.value) || 0)">
+                  </label>
+                  <label class="cuttle-param-row">
+                    <span>Thicken (%)</span>
+                    <input type="number" min="0" max="25" step="1" value="0" class="dim-num-input" oninput="window.cuttleStudio?.setParam('thickenPct', parseFloat(this.value) || 0)">
+                  </label>
+                </div>
+              </details>
+
+              <details class="cuttle-accordion">
+                <summary>⭕ Hole Options (Keyring Hole)</summary>
+                <div class="cuttle-param-grid">
+                  <label class="cuttle-param-row">
+                    <span>Hole Diameter (mm)</span>
+                    <input type="number" min="2.5" max="8" step="0.5" value="4.5" class="dim-num-input" oninput="window.cuttleStudio?.setParam('holeDiameterMm', parseFloat(this.value) || 4.5)">
+                  </label>
+                  <label class="cuttle-param-row">
+                    <span>Hole Outline (mm)</span>
+                    <input type="number" min="1.5" max="6" step="0.5" value="3.0" class="dim-num-input" oninput="window.cuttleStudio?.setParam('holeOutlineMm', parseFloat(this.value) || 3)">
+                  </label>
+                  <label class="cuttle-param-row">
+                    <span>Hole Position (°)</span>
+                    <input type="number" min="-180" max="180" step="5" value="180" class="dim-num-input" oninput="window.cuttleStudio?.setParam('holePositionDeg', parseFloat(this.value) || 180)">
+                  </label>
+                </div>
+              </details>
             </div>
 
             <div class="customizer-card-section">
-              <label class="section-label-bold">4. Acrylic Color &amp; Material</label>
+              <label class="section-label-bold">3. Acrylic Color &amp; Material</label>
               <div class="single-finish-card">
                 <div class="finish-icon-wrap">💎</div>
                 <div class="finish-info">
@@ -719,7 +809,7 @@
 
             <div class="customizer-card-section">
               <label class="section-label-bold" for="engraveImageTextInput">2. Optional Name or Date Below Engraving</label>
-              <input type="text" id="engraveImageTextInput" name="customText" placeholder="e.g. Max / Bruno / 24.10.2026" class="form-input">
+              <input type="text" id="engraveImageTextInput" name="customText" placeholder="e.g. Max / Bruno / 24.10.2026" class="form-input" oninput="updateImageKeychainText(this.value)">
               <span class="field-hint">💡 Heavy-duty stainless steel keyring included.</span>
             </div>
 
@@ -729,7 +819,7 @@
                 <div class="radio-card-grid" style="grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));">
                   <% product.shapes.forEach((sh, idx) => { %>
                     <label class="radio-card <%= idx === 0 ? 'active' : '' %>">
-                      <input type="radio" name="shape" value="<%= sh %>" <%= idx === 0 ? 'checked' : '' %>>
+                      <input type="radio" name="shape" value="<%= sh %>" <%= idx === 0 ? 'checked' : '' %> onchange="updateImageKeychainShape(this.value)">
                       <div class="card-radio-content">
                         <div class="shape-visual-icon" style="margin-bottom: 8px; color: var(--primary);">
                           <% if (sh.toLowerCase().includes('heart')) { %>
@@ -772,7 +862,7 @@
 
             <div class="customizer-card-section">
               <label class="section-label-bold" for="plaqueTextInput">2. Custom Names, Quote, or Spotify Song Title <span class="req-star">*</span></label>
-              <textarea id="plaqueTextInput" name="customText" required rows="2" placeholder="e.g. Starboy - The Weeknd (or Arun &amp; Kavya • 24.10.2026)" class="form-input"></textarea>
+              <textarea id="plaqueTextInput" name="customText" required rows="2" placeholder="e.g. Starboy - The Weeknd (or Arun &amp; Kavya • 24.10.2026)" class="form-input" oninput="updatePlaqueLiveText(this.value)"></textarea>
             </div>
 
             <div class="customizer-card-section" id="plaqueSizeSection">
@@ -883,7 +973,7 @@
 
             <div class="customizer-card-section">
               <label class="section-label-bold" for="lampTextInput">3. Optional Custom Names / Special Date (Engraved Below Photo)</label>
-              <input type="text" id="lampTextInput" name="customText" placeholder="e.g. Arun &amp; Kavya • 24.10.2026 (Optional)" class="form-input">
+              <input type="text" id="lampTextInput" name="customText" placeholder="e.g. Arun &amp; Kavya • 24.10.2026 (Optional)" class="form-input" oninput="updateLampCaption(this.value)">
             </div>
           <% } %>
 
@@ -936,6 +1026,46 @@
             ⚠️ <strong>Design Required:</strong> Please either upload a design image or type custom text for your T-Shirt before adding to cart!
           </div>
 
+          <%
+            const isKeychainProd = ['acrylic-cut', 'name-engraved-keychain', 'acrylic-engrave', 'image-engraved-keychain'].includes(product.customizerType);
+            const dimLimits = isKeychainProd
+              ? { minW: 40, maxW: 200, defW: product.id === 10 ? 80 : 90, minH: 15, maxH: 30, defH: product.id === 10 ? 20 : 28, unit: 'mm', label: 'Keychain Dimensions (Max 200mm × 30mm, with Ring Hole)' }
+              : product.customizerType === 'mousepad'
+              ? { minW: 150, maxW: 240, defW: 240, minH: 150, maxH: 200, defH: 200, unit: 'mm', label: 'Mousepad Print Dimensions (Max 240mm × 200mm)' }
+              : product.customizerType === 'mug'
+              ? { minW: 80, maxW: 200, defW: 200, minH: 40, maxH: 90, defH: 90, unit: 'mm', label: 'Mug Wrap Print Area (Max 200mm × 90mm)' }
+              : product.customizerType === 'tshirt'
+              ? { minW: 100, maxW: 280, defW: 240, minH: 100, maxH: 360, defH: 300, unit: 'mm', label: 'Shirt Print Area (Max 280mm × 360mm)' }
+              : product.customizerType === 'desk-plaque'
+              ? { minW: 80, maxW: 450, defW: 220, minH: 80, maxH: 450, defH: 260, unit: 'mm', label: 'Plaque Dimensions (Max 450mm × 450mm)' }
+              : { minW: 80, maxW: 220, defW: 160, minH: 80, maxH: 220, defH: 160, unit: 'mm', label: 'LED Plate Dimensions (Max 220mm × 220mm)' };
+          %>
+
+          <!-- Compact Physical Dimensions Bar (All direct Move/Scale/Rotate/Paint is on the 3D Canvas) -->
+          <div class="customizer-card-section studio-edit-mode-box" id="studioEditModePanel">
+            <div class="edit-mode-header">
+              <label class="section-label-bold" style="margin: 0;">📐 Exact Dimensions (<%= dimLimits.unit %>)</label>
+              <button type="button" class="btn-reset-edit" onclick="resetStudioDimensions(<%= dimLimits.defW %>, <%= dimLimits.defH %>)">↺ Auto-Fit</button>
+            </div>
+            <p class="section-helper" style="margin-bottom: 10px;"><%= dimLimits.label %> &bull; Use the left 3D toolbar (<strong>Move / Scale / Rotate / Size / Brush</strong>) directly on the model.</p>
+
+            <input type="hidden" name="editedWidthMm" id="editedWidthMmInput" value="<%= dimLimits.defW %>">
+            <input type="hidden" name="editedHeightMm" id="editedHeightMmInput" value="<%= dimLimits.defH %>">
+            <input type="hidden" name="imageScalePct" id="imageScalePctInput" value="100">
+
+            <div class="compact-dim-row">
+              <label class="compact-dim-field">
+                <span>Width (max <%= dimLimits.maxW %>mm)</span>
+                <input type="number" id="editWidthNum" min="<%= dimLimits.minW %>" max="<%= dimLimits.maxW %>" value="<%= dimLimits.defW %>" class="dim-num-input" oninput="syncStudioDimension('width', this.value, <%= dimLimits.minW %>, <%= dimLimits.maxW %>)">
+              </label>
+              <span class="dim-times">&times;</span>
+              <label class="compact-dim-field">
+                <span>Height (max <%= dimLimits.maxH %>mm)</span>
+                <input type="number" id="editHeightNum" min="<%= dimLimits.minH %>" max="<%= dimLimits.maxH %>" value="<%= dimLimits.defH %>" class="dim-num-input" oninput="syncStudioDimension('height', this.value, <%= dimLimits.minH %>, <%= dimLimits.maxH %>)">
+              </label>
+            </div>
+          </div>
+
           <!-- Quantity Selector -->
           <div class="customizer-card-section qty-section">
             <label for="productQuantity" class="section-label-bold">Quantity</label>
@@ -946,10 +1076,12 @@
             </div>
           </div>
 
-          <!-- Add to Cart Submit Button -->
-          <button type="submit" class="btn btn-primary btn-lg btn-block btn-add-cart" id="addToCartBtn">
-            <span><%= product.customizerType === 'tshirt' ? '🎨 Add Customized T-Shirt to Cart — ₹' : '🛒 Add to Cart — ₹' %></span><span id="btnDynamicPrice"><%= product.price.toLocaleString() %></span>
-          </button>
+          <!-- Bottom Form Submit Bar -->
+          <div class="customizer-form-submit-bar">
+            <button type="submit" class="btn btn-primary btn-lg btn-block btn-add-cart" id="addToCartBtn">
+              <span><%= product.customizerType === 'tshirt' ? '🎨 Add Customized T-Shirt — ₹' : '🛒 Add to Cart — ₹' %></span><span id="btnDynamicPrice"><%= product.price.toLocaleString() %></span>
+            </button>
+          </div>
         </form>
 
         <!-- Product Features List -->
@@ -996,8 +1128,122 @@
 </section>
 <% } %>
 
+<!-- Three.js Local Import Map & Unified 3D Studio Engine -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "/vendor/three/three.module.js",
+    "three/addons/": "/vendor/three-addons/"
+  }
+}
+</script>
+<script type="module" src="/js/product-3d-studio.js"></script>
+<script src="/js/cuttle-keychain.js" defer></script>
+
 <!-- Client-side Interactive Customizer Controller Script -->
 <script>
+  function switchKeychainStudioMode(mode) {
+    const bpWrap = document.getElementById('cuttleBlueprintWrap');
+    const c3dWrap = document.getElementById('product3DCanvasWrap');
+    const dock = document.getElementById('studioToolDock');
+    const hud = document.getElementById('studio3dHudTopRight');
+    const btn2d = document.getElementById('btnView2DBlueprint');
+    const btn3d = document.getElementById('btnView3DAcrylic');
+    const is2D = mode === '2d';
+    if (bpWrap) bpWrap.style.display = is2D ? 'block' : 'none';
+    if (c3dWrap) c3dWrap.style.display = is2D ? 'none' : 'block';
+    if (dock) dock.style.display = is2D ? 'none' : 'flex';
+    if (hud) hud.style.display = is2D ? 'none' : 'flex';
+    btn2d?.classList.toggle('active', is2D);
+    btn3d?.classList.toggle('active', !is2D);
+    if (!is2D) {
+      window.cuttleStudio?.render?.();
+    }
+  }
+
+  function toggleStudio3DSpin(btn) {
+    const active = window.studio3D?.toggleAutoSpin();
+    if (btn) btn.classList.toggle('active', Boolean(active));
+  }
+
+  function selectStudioBrushColor(btn, hex) {
+    document.querySelectorAll('.paint-dot').forEach(d => d.classList.remove('active'));
+    btn.classList.add('active');
+    window.studio3D?.setBrushColor?.(hex);
+  }
+
+  function selectStudioBrushSize(btn, px) {
+    document.querySelectorAll('.paint-size-btn:not(.clear-btn)').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    window.studio3D?.setBrushSize?.(px);
+  }
+
+  function toggleStudioEditMode() {
+    window.studio3D?.setTool?.('dimensions');
+  }
+
+  function syncStudioDimension(axis, rawVal, minVal, maxVal) {
+    const clamped = Math.min(maxVal, Math.max(minVal, parseFloat(rawVal) || minVal));
+    const wRange = document.getElementById('editWidthRange');
+    const wNum = document.getElementById('editWidthNum');
+    const hRange = document.getElementById('editHeightRange');
+    const hNum = document.getElementById('editHeightNum');
+
+    if (axis === 'width') {
+      if (wRange) wRange.value = clamped;
+      if (wNum) wNum.value = clamped;
+    } else {
+      if (hRange) hRange.value = clamped;
+      if (hNum) hNum.value = clamped;
+    }
+
+    const wMm = parseFloat(wNum?.value || wRange?.value || minVal);
+    const hMm = parseFloat(hNum?.value || hRange?.value || minVal);
+    const wHidden = document.getElementById('editedWidthMmInput');
+    const hHidden = document.getElementById('editedHeightMmInput');
+    if (wHidden) wHidden.value = wMm;
+    if (hHidden) hHidden.value = hMm;
+
+    window.studio3D?.setDimensions?.(wMm, hMm);
+  }
+
+  function resetStudioDimensions(defW, defH) {
+    const wRange = document.getElementById('editWidthRange');
+    const wNum = document.getElementById('editWidthNum');
+    const hRange = document.getElementById('editHeightRange');
+    const hNum = document.getElementById('editHeightNum');
+    const sRange = document.getElementById('editArtworkScaleRange');
+    const xRange = document.getElementById('editArtworkOffsetX');
+    const yRange = document.getElementById('editArtworkOffsetY');
+
+    if (wRange) wRange.value = defW;
+    if (wNum) wNum.value = defW;
+    if (hRange) hRange.value = defH;
+    if (hNum) hNum.value = defH;
+    if (sRange) sRange.value = 100;
+    if (xRange) xRange.value = 0;
+    if (yRange) yRange.value = 0;
+
+    updateStudioArtworkTransform();
+    window.studio3D?.resetDimensions?.();
+  }
+
+  function updateStudioArtworkTransform() {
+    const scale = parseInt(document.getElementById('editArtworkScaleRange')?.value || '100', 10);
+    const offsetX = parseInt(document.getElementById('editArtworkOffsetX')?.value || '0', 10);
+    const offsetY = parseInt(document.getElementById('editArtworkOffsetY')?.value || '0', 10);
+
+    const sVal = document.getElementById('editArtworkScaleVal');
+    const xVal = document.getElementById('editArtworkOffsetXVal');
+    const yVal = document.getElementById('editArtworkOffsetYVal');
+    const sHidden = document.getElementById('imageScalePctInput');
+    if (sVal) sVal.textContent = scale + '%';
+    if (xVal) xVal.textContent = offsetX + '%';
+    if (yVal) yVal.textContent = offsetY + '%';
+    if (sHidden) sHidden.value = scale;
+
+    window.studio3D?.setArtworkTransform?.({ scale: scale / 100, offsetX, offsetY });
+  }
   let basePrice = <%= product.price %>;
   let currentUnitPrice = <%= product.price %>;
   const isTshirt = <%= product.customizerType === 'tshirt' ? 'true' : 'false' %>;
@@ -1009,6 +1255,12 @@
     document.getElementById('dynamicDisplayPrice').textContent = total.toLocaleString();
     document.getElementById('btnDynamicPrice').textContent = total.toLocaleString();
     document.getElementById('calculatedPriceInput').value = currentUnitPrice;
+    const stickyBreakdown = document.getElementById('stickyPriceBreakdown');
+    const stickyTotal = document.getElementById('stickyTotalValue');
+    const stickyBtnPrice = document.getElementById('stickyBtnDynamicPrice');
+    if (stickyBreakdown) stickyBreakdown.textContent = `${qty} × ₹${currentUnitPrice.toLocaleString()}`;
+    if (stickyTotal) stickyTotal.textContent = total.toLocaleString();
+    if (stickyBtnPrice) stickyBtnPrice.textContent = total.toLocaleString();
   }
 
   function incrementProductQty() {
@@ -1048,7 +1300,74 @@
     }
   }
 
-  // T-Shirt Placement Logic
+  // T-Shirt Placement Logic & Live Studio Preview
+  let tshirtCurrentSide = 'front';
+  let tshirtFrontTextVal = '';
+  let tshirtBackTextVal = '';
+
+  const TSHIRT_COLOR_HEX = {
+    'Pure White': '#ffffff',
+    'Off-White / Cream': '#fef9c3',
+    'Sky Blue': '#bae6fd',
+    'Pastel Yellow': '#fef08a',
+    'Light Lavender': '#e9d5ff',
+    'Baby Pink': '#fbcfe8'
+  };
+
+  function renderTshirtPreviewState() {
+    const stage = document.getElementById('tshirtStageLive');
+    if (!stage) return;
+    const frontImg = document.getElementById('tshirtLiveImgFront');
+    const backImg = document.getElementById('tshirtLiveImgBack');
+    const sloganOverlay = document.getElementById('tshirtSloganOverlay');
+    const sloganEl = document.getElementById('liveTshirtSlogan');
+    const placeholder = document.getElementById('tshirtZonePlaceholder');
+    const sideBadge = document.getElementById('tshirtSideBadge');
+    const collar = document.getElementById('tshirtCollarPath');
+
+    if (collar) {
+      collar.setAttribute('d', tshirtCurrentSide === 'back' ? 'M124 24 Q160 34 196 24' : 'M124 24 Q160 54 196 24');
+    }
+    if (sideBadge) {
+      sideBadge.textContent = tshirtCurrentSide === 'back' ? 'Back View' : 'Front View';
+    }
+
+    const activeImg = tshirtCurrentSide === 'back' ? backImg : frontImg;
+    const inactiveImg = tshirtCurrentSide === 'back' ? frontImg : backImg;
+    const activeText = tshirtCurrentSide === 'back' ? (tshirtBackTextVal || tshirtFrontTextVal) : tshirtFrontTextVal;
+
+    if (inactiveImg) inactiveImg.style.display = 'none';
+    const hasImg = activeImg && activeImg.getAttribute('src');
+    if (activeImg) activeImg.style.display = hasImg ? 'block' : 'none';
+
+    if (sloganOverlay && sloganEl) {
+      if (activeText.trim()) {
+        sloganEl.textContent = activeText;
+        sloganOverlay.style.display = 'block';
+      } else {
+        sloganOverlay.style.display = 'none';
+      }
+    }
+
+    if (placeholder) {
+      const hasContent = Boolean(hasImg || activeText.trim());
+      placeholder.style.display = hasContent ? 'none' : 'flex';
+      const small = placeholder.querySelector('small');
+      if (small) small.textContent = tshirtCurrentSide === 'back' ? 'Back Print Area' : 'Front Print Area';
+    }
+  }
+
+  function switchTshirtSide(side) {
+    tshirtCurrentSide = side === 'back' ? 'back' : 'front';
+    document.getElementById('btnShirtFront')?.classList.toggle('active', tshirtCurrentSide === 'front');
+    document.getElementById('btnShirtBack')?.classList.toggle('active', tshirtCurrentSide === 'back');
+    window.studio3D?.tshirt?.setSide(tshirtCurrentSide);
+  }
+
+  function updateTshirtColor(colorName) {
+    window.studio3D?.tshirt?.setColor(colorName);
+  }
+
   function updateTshirtPlacement(radio) {
     document.querySelectorAll('#tshirtPlacementSection .radio-card').forEach(c => c.classList.remove('active'));
     radio.closest('.radio-card').classList.add('active');
@@ -1057,6 +1376,7 @@
     recalculateFinalPrice();
 
     const isBoth = radio.value.includes('Both');
+    const isBackOnly = radio.value.includes('Back Only');
     const backUpload = document.getElementById('backUploadWrapper');
     const backText = document.getElementById('backTextWrapper');
     const frontUploadHeading = document.getElementById('frontUploadHeading');
@@ -1066,43 +1386,71 @@
     if (frontUploadHeading) {
       frontUploadHeading.textContent = isBoth ? '1. Upload Front Artwork / Graphic:' : 'Upload Artwork / Graphic:';
     }
+    if (isBackOnly) {
+      switchTshirtSide('back');
+    } else if (!isBoth) {
+      switchTshirtSide('front');
+    }
   }
 
   // 3D Mug Customizer State & Controller
   let mugCurrentSides = '1 Side Print';
+  let mugCurrentView = 'front';
+
+  function syncMugSlotVisibility(view) {
+    const slotLeft = document.getElementById('mugSlotLeft');
+    const slotCenter = document.getElementById('mugSlotCenter');
+    const slotRight = document.getElementById('mugSlotRight');
+    const angleLabel = document.getElementById('mugAngleLabelBadge');
+    if (!slotCenter) return;
+
+    const hasLeft = mugCurrentSides.includes('3 Sides');
+    const hasRight = mugCurrentSides.includes('2 Sides') || mugCurrentSides.includes('3 Sides');
+
+    if (view === 'left' && hasLeft && slotLeft) {
+      slotLeft.style.display = 'flex';
+      slotCenter.style.display = 'none';
+      if (slotRight) slotRight.style.display = 'none';
+    } else if (view === 'right' && hasRight && slotRight) {
+      slotRight.style.display = 'flex';
+      slotCenter.style.display = 'none';
+      if (slotLeft) slotLeft.style.display = 'none';
+    } else {
+      slotCenter.style.display = 'flex';
+      if (slotLeft) slotLeft.style.display = 'none';
+      if (slotRight) slotRight.style.display = 'none';
+    }
+
+    if (angleLabel) {
+      angleLabel.textContent = view === 'left' ? 'Left Side View' : view === 'right' ? 'Right Side View' : 'Front View';
+    }
+  }
+
+  function updateMugLiveText(val) {
+    window.studio3D?.mug?.setText(val || '');
+    if (val && val.trim()) rotateMugView('front');
+  }
+
+  function updateMugStyle(styleName) {
+    window.studio3D?.mug?.setStyle(styleName);
+  }
 
   function rotateMugView(direction) {
-    const cup = document.getElementById('mug3dCup');
-    if (!cup) return;
-    cup.classList.remove('auto-spinning');
-    cup.classList.remove('view-left', 'view-right');
-
+    mugCurrentView = direction || 'front';
     document.querySelectorAll('.mug-view-toolbar .btn-view-pill').forEach(b => b.classList.remove('active'));
-
     if (direction === 'left') {
-      cup.classList.add('view-left');
       document.getElementById('btnMugLeft')?.classList.add('active');
     } else if (direction === 'right') {
-      cup.classList.add('view-right');
       document.getElementById('btnMugRight')?.classList.add('active');
     } else {
       document.getElementById('btnMugFront')?.classList.add('active');
     }
+    window.studio3D?.mug?.setView(mugCurrentView);
   }
 
   function toggleMugAutoSpin() {
-    const cup = document.getElementById('mug3dCup');
-    if (!cup) return;
-    const btn = document.getElementById('btnMugSpin');
-    if (cup.classList.contains('auto-spinning')) {
-      cup.classList.remove('auto-spinning');
-      btn?.classList.remove('active');
-    } else {
-      cup.classList.remove('view-left', 'view-right');
-      cup.classList.add('auto-spinning');
-      document.querySelectorAll('.mug-view-toolbar .btn-view-pill').forEach(b => b.classList.remove('active'));
-      btn?.classList.add('active');
-    }
+    const btn = document.getElementById('btnStudioAutoSpin') || document.getElementById('btnMugSpin');
+    toggleStudio3DSpin(btn);
   }
 
   function setMugArtworkAlign(align) {
@@ -1135,15 +1483,9 @@
     const modeDescMulti = document.getElementById('modeDescMulti');
     const slot3 = document.getElementById('dzSlot3');
 
-    // 3D Visual Slots
-    const visualSlotLeft = document.getElementById('mugSlotLeft');
-    const visualSlotRight = document.getElementById('mugSlotRight');
-
     if (mugCurrentSides.includes('1 Side')) {
       if (modeSection) modeSection.style.display = 'none';
       toggleMugUploadMode('single');
-      if (visualSlotLeft) visualSlotLeft.style.display = 'none';
-      if (visualSlotRight) visualSlotRight.style.display = 'none';
       const singleLbl = document.getElementById('mugSingleLabel');
       if (singleLbl) singleLbl.innerHTML = 'Upload Photo / Artwork for Mug (1 Side) <span class="req-star">*</span>';
     } else if (mugCurrentSides.includes('2 Sides')) {
@@ -1153,8 +1495,6 @@
       if (modeTitleMulti) modeTitleMulti.textContent = '2 Separate Images';
       if (modeDescMulti) modeDescMulti.textContent = 'Side A (Front) & Side B (Back)';
       if (slot3) slot3.style.display = 'none';
-      if (visualSlotLeft) visualSlotLeft.style.display = 'none';
-      if (visualSlotRight) visualSlotRight.style.display = 'flex';
     } else if (mugCurrentSides.includes('3 Sides')) {
       if (modeSection) modeSection.style.display = 'block';
       if (modeTitleSingle) modeTitleSingle.textContent = '1 Panoramic Wrap Image';
@@ -1162,9 +1502,8 @@
       if (modeTitleMulti) modeTitleMulti.textContent = '3 Separate Images';
       if (modeDescMulti) modeDescMulti.textContent = 'Left, Center, and Right panels';
       if (slot3) slot3.style.display = 'block';
-      if (visualSlotLeft) visualSlotLeft.style.display = 'flex';
-      if (visualSlotRight) visualSlotRight.style.display = 'flex';
     }
+    syncMugSlotVisibility(mugCurrentView);
   }
 
   function toggleMugUploadMode(mode) {
@@ -1195,15 +1534,7 @@
     if (!file) return;
     const reader = new FileReader();
     reader.onload = function(evt) {
-      const src = evt.target.result;
-      const centerImg = document.getElementById('mugLiveImgCenter');
-      const placeholder = document.getElementById('placeholderCenter');
-      if (centerImg) {
-        centerImg.src = src;
-        centerImg.style.display = 'block';
-      }
-      if (placeholder) placeholder.style.display = 'none';
-
+      window.studio3D?.mug?.setImage('center', evt.target.result);
       const lbl = document.getElementById('mugFileLabel');
       if (lbl) lbl.textContent = '✓ ' + file.name;
     };
@@ -1216,29 +1547,18 @@
     const reader = new FileReader();
     reader.onload = function(evt) {
       const src = evt.target.result;
+      window.studio3D?.mug?.setImage(slot, src);
       if (slot === 'left') {
-        const img = document.getElementById('mugLiveImgLeft');
-        const ph = document.getElementById('placeholderLeft');
-        if (img) { img.src = src; img.style.display = 'block'; }
-        if (ph) ph.style.display = 'none';
         const lbl = document.getElementById('lblSlot1');
         if (lbl) lbl.textContent = '✓ ' + file.name;
         document.getElementById('dzSlot1')?.classList.add('has-file');
         rotateMugView('left');
       } else if (slot === 'center') {
-        const img = document.getElementById('mugLiveImgCenter');
-        const ph = document.getElementById('placeholderCenter');
-        if (img) { img.src = src; img.style.display = 'block'; }
-        if (ph) ph.style.display = 'none';
         const lbl = document.getElementById('lblSlot2');
         if (lbl) lbl.textContent = '✓ ' + file.name;
         document.getElementById('dzSlot2')?.classList.add('has-file');
         rotateMugView('front');
       } else if (slot === 'right') {
-        const img = document.getElementById('mugLiveImgRight');
-        const ph = document.getElementById('placeholderRight');
-        if (img) { img.src = src; img.style.display = 'block'; }
-        if (ph) ph.style.display = 'none';
         const lbl = document.getElementById('lblSlot3');
         if (lbl) lbl.textContent = '✓ ' + file.name;
         document.getElementById('dzSlot3')?.classList.add('has-file');
@@ -1255,6 +1575,9 @@
     const price = parseInt(radio.getAttribute('data-price')) || 300;
     currentUnitPrice = price;
     recalculateFinalPrice();
+
+    const isRgb = radio.value.toLowerCase().includes('rgb');
+    window.studio3D?.lamp?.setMode(isRgb ? 'rgb' : 'warm');
   }
 
   // Desk Plaque Size & Dynamic Dimension Pricing Calculator
@@ -1264,6 +1587,27 @@
     const price = parseInt(radio.getAttribute('data-price')) || 400;
     currentUnitPrice = price;
     recalculateFinalPrice();
+    window.studio3D?.plaque?.setScale(price);
+  }
+
+  function updatePlaqueLiveText(val) {
+    window.studio3D?.plaque?.setText(val);
+  }
+
+  function updateMousepadShape(shapeName) {
+    window.studio3D?.mousepad?.setShape(shapeName);
+  }
+
+  function updateImageKeychainShape(shapeName) {
+    window.studio3D?.imageKeychain?.setShape(shapeName);
+  }
+
+  function updateImageKeychainText(val) {
+    window.studio3D?.imageKeychain?.setText(val);
+  }
+
+  function updateLampCaption(val) {
+    window.studio3D?.lamp?.setText(val);
   }
 
   function calculateCustomDimensions() {
@@ -1311,85 +1655,66 @@
 
   // Live T-Shirt Text Slogan Preview
   function updateTshirtLiveSlogan(val) {
-    const overlay = document.getElementById('tshirtSloganOverlay');
-    const sloganEl = document.getElementById('liveTshirtSlogan');
-    if (overlay && sloganEl) {
-      if (val.trim()) {
-        sloganEl.textContent = val;
-        overlay.style.display = 'block';
-      } else {
-        overlay.style.display = 'none';
-      }
+    tshirtFrontTextVal = val || '';
+    window.studio3D?.tshirt?.setFrontText(tshirtFrontTextVal);
+    if (tshirtCurrentSide !== 'front' && val.trim()) {
+      switchTshirtSide('front');
     }
   }
 
-  // Live Laser Cut Out Inside Rectangle Simulator
+  function updateTshirtBackSlogan(val) {
+    tshirtBackTextVal = val || '';
+    window.studio3D?.tshirt?.setBackText(tshirtBackTextVal);
+    if (tshirtCurrentSide !== 'back' && val.trim()) {
+      switchTshirtSide('back');
+    }
+  }
+
+  // Live Laser Cut Out Inside Rectangle Simulator (Auto-Sizes 3D Acrylic + Cuttle 2D)
   function updateLiveLaserCut(val) {
-    const liveName = document.getElementById('acrylicCutLiveName');
     const input = document.getElementById('laserNameInput');
     const fontSelect = document.getElementById('laserFontSelect');
     const font = fontSelect ? fontSelect.value : 'Space Grotesk';
-    const text = val.trim() ? val.toUpperCase() : 'YOUR NAME';
-    if (liveName) {
-      liveName.textContent = text;
-      liveName.style.fontFamily = `'${font}', sans-serif, cursive`;
-    }
-    if (input) {
-      input.style.fontFamily = `'${font}', sans-serif, cursive`;
-    }
+    if (input) input.style.fontFamily = `'${font}', sans-serif, cursive`;
+    window.cuttleStudio?.setParam('text', val);
+    window.studio3D?.acrylicKeychain?.setText(val);
   }
 
   function applyLaserFont(font) {
-    const liveName = document.getElementById('acrylicCutLiveName');
     const input = document.getElementById('laserNameInput');
-    if (liveName) {
-      liveName.style.fontFamily = `'${font}', sans-serif, cursive`;
-    }
-    if (input) {
-      input.style.fontFamily = `'${font}', sans-serif, cursive`;
-    }
+    if (input) input.style.fontFamily = `'${font}', sans-serif, cursive`;
+    window.cuttleStudio?.setParam('font', font);
+    window.studio3D?.acrylicKeychain?.setFont(font);
   }
 
-  // Live Laser Engraving Simulator
+  // Live Laser Engraving Simulator (Auto-Sizes 3D Acrylic + Cuttle 2D)
   function updateLiveLaserEngrave(val) {
-    const liveName = document.getElementById('acrylicEngraveLiveName');
     const input = document.getElementById('engraveInput');
     const fontSelect = document.getElementById('engraveFontSelect');
     const font = fontSelect ? fontSelect.value : 'Dancing Script';
-    const text = val.trim() ? val : 'Alex & Sophia';
-    if (liveName) {
-      liveName.textContent = text;
-      liveName.style.fontFamily = `'${font}', cursive, sans-serif`;
-    }
-    if (input) {
-      input.style.fontFamily = `'${font}', cursive, sans-serif`;
-    }
+    if (input) input.style.fontFamily = `'${font}', cursive, sans-serif`;
+    window.cuttleStudio?.setParam('text', val);
+    window.studio3D?.acrylicKeychain?.setText(val);
   }
 
   function applyEngraveFont(font) {
-    const liveName = document.getElementById('acrylicEngraveLiveName');
     const input = document.getElementById('engraveInput');
-    if (liveName) {
-      liveName.style.fontFamily = `'${font}', cursive, sans-serif`;
-    }
-    if (input) {
-      input.style.fontFamily = `'${font}', cursive, sans-serif`;
-    }
+    if (input) input.style.fontFamily = `'${font}', cursive, sans-serif`;
+    window.cuttleStudio?.setParam('font', font);
+    window.studio3D?.acrylicKeychain?.setFont(font);
   }
 
   function applyNameLampFont(font) {
     const input = document.getElementById('nameLampTextInput');
-    if (input) {
-      input.style.fontFamily = `'${font}', cursive, sans-serif`;
-    }
+    if (input) input.style.fontFamily = `'${font}', cursive, sans-serif`;
+    window.studio3D?.lamp?.setFont(font);
   }
 
   function updateNameLampText(val) {
     const input = document.getElementById('nameLampTextInput');
     const fontSelect = document.getElementById('nameLampFontSelect');
-    if (input && fontSelect) {
-      input.style.fontFamily = `'${fontSelect.value}', cursive, sans-serif`;
-    }
+    if (input && fontSelect) input.style.fontFamily = `'${fontSelect.value}', cursive, sans-serif`;
+    window.studio3D?.lamp?.setText(val);
   }
 
   // Universal Radio Selection Handler (Fixes mouse pad shape, sizes, placements, bases)
@@ -1425,17 +1750,8 @@
     let lampOn = true;
     toggleLampBtn.addEventListener('click', () => {
       lampOn = !lampOn;
-      const glow = document.getElementById('lampGlowEffect');
-      const text = document.getElementById('liveLampText');
-      if (lampOn) {
-        glow.style.opacity = '1';
-        if (text) text.style.textShadow = '0 0 20px #fef08a, 0 0 40px #f59e0b';
-        toggleLampBtn.textContent = '💡 Turn Lamp Light Off';
-      } else {
-        glow.style.opacity = '0';
-        if (text) text.style.textShadow = 'none';
-        toggleLampBtn.textContent = '💡 Turn Lamp Light On';
-      }
+      window.studio3D?.lamp?.setOn(lampOn);
+      toggleLampBtn.textContent = lampOn ? '💡 Turn Lamp Light Off' : '💡 Turn Lamp Light On';
     });
   }
 
@@ -1445,13 +1761,26 @@
     if (file) {
       const reader = new FileReader();
       reader.onload = function(e) {
+        const src = e.target.result;
         const previewBadge = document.getElementById('imagePreviewContainer');
         const previewThumb = document.getElementById('imagePreviewThumb');
         const checkText = document.getElementById('previewCheckText');
         if (previewBadge && previewThumb) {
-          previewThumb.src = e.target.result;
+          previewThumb.src = src;
           previewBadge.style.display = 'flex';
           if (checkText) checkText.textContent = '✓ ' + type + ' Image Loaded';
+        }
+        if (type === 'Front' || type === 'Back') {
+          window.studio3D?.tshirt?.setImage(type === 'Back' ? 'back' : 'front', src);
+          switchTshirtSide(type === 'Back' ? 'back' : 'front');
+        } else if (type === 'Mousepad') {
+          window.studio3D?.mousepad?.setImage(src);
+        } else if (type === 'LaserEngraveKeychain') {
+          window.studio3D?.imageKeychain?.setImage(src);
+        } else if (type === 'DeskPlaque') {
+          window.studio3D?.plaque?.setImage(src);
+        } else if (type === 'Lamp') {
+          window.studio3D?.lamp?.setImage(src);
         }
       };
       reader.readAsDataURL(file);
