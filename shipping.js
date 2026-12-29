@@ -116,6 +116,8 @@ function calculateIndiaPostShipping(pincode, weightGrams = 250) {
 
   return {
     valid: true,
+    method: 'india_post',
+    methodLabel: 'India Post Parcel (Retail)',
     origin: ORIGIN,
     pincode: String(pincode).trim(),
     zoneKey: zone.key,
@@ -123,10 +125,155 @@ function calculateIndiaPostShipping(pincode, weightGrams = 250) {
     weightGrams: w,
     slabLabel,
     baseRate,
+    addOnTotal: 0,
     gst,
     totalFee,
-    estimatedDelivery: '4–7+ working days (India Post Parcel, tracked)'
+    estimatedDelivery: '4–7+ working days from dispatch (India Post Parcel, tracked)'
   };
+}
+
+// Speed Post Parcel (Standard Express) - Effective 01.08.2026
+function getSpeedPostEta(zoneKey) {
+  switch (zoneKey) {
+    case 'local': return '1–2 days from dispatch (Local Chennai Metro)';
+    case 'withinState': return '1–4 days from dispatch (Within State — TN)';
+    case 'zoneMetro': return '1–3 days from dispatch (Metro to Metro)';
+    default: return '4–5 working days from dispatch (Rest of India)';
+  }
+}
+
+function calculateSpeedPostShipping(pincode, weightGrams = 250, options = {}) {
+  const zone = classifyZone(pincode);
+  if (!zone) {
+    return { valid: false, error: 'Please enter a valid 6-digit Indian PIN code (starting with 1–8).' };
+  }
+
+  const w = Math.max(1, Math.min(MAX_WEIGHT_GRAMS, Math.round(Number(weightGrams) || 250)));
+  const isLocal = zone.key === 'local';
+  let baseRate = 0;
+  let slabLabel = '';
+
+  if (w <= 500) {
+    baseRate = isLocal ? 28 : 90;
+    slabLabel = 'Up to 500 g';
+  } else if (w <= 1000) {
+    baseRate = isLocal ? 48 : 143;
+    slabLabel = '501 – 1000 g';
+  } else {
+    const extraKg = Math.ceil((w - 1000) / 1000);
+    baseRate = (isLocal ? 48 : 143) + extraKg * (isLocal ? 30 : 50);
+    slabLabel = `${1 + extraKg} kg (${extraKg} addl. kg est.)`;
+  }
+
+  let addOnTotal = 0;
+  if (options.otp) addOnTotal += 5;
+  if (options.registration) addOnTotal += 5;
+
+  const taxableBase = baseRate + addOnTotal;
+  const gst = Math.round(taxableBase * GST_RATE * 100) / 100;
+  const totalFee = Math.round((taxableBase + gst) * 100) / 100;
+
+  return {
+    valid: true,
+    method: 'speed_post',
+    methodLabel: 'Speed Post Parcel (Express)',
+    origin: ORIGIN,
+    pincode: String(pincode).trim(),
+    zoneKey: zone.key,
+    zoneLabel: zone.label,
+    weightGrams: w,
+    slabLabel,
+    baseRate,
+    addOnTotal,
+    gst,
+    totalFee,
+    estimatedDelivery: getSpeedPostEta(zone.key)
+  };
+}
+
+// 24 Speed Post & 48 Speed Post (Guaranteed Time-Bound Express, up to 500g)
+const SPEED_TIME_BOUND_RATES = {
+  speed_post_24: {
+    label: '24 Speed Post (Next-Day Express)',
+    eta: '1 day (Next Day) from dispatch',
+    slabs: [
+      { maxGrams: 50, label: 'Up to 50 g', local: 38, upTo200: 94, midRange: 94 },
+      { maxGrams: 250, label: '51 – 250 g', local: 48, upTo200: 118, midRange: 126 },
+      { maxGrams: 500, label: '251 – 500 g', local: 56, upTo200: null, midRange: 150 }
+    ]
+  },
+  speed_post_48: {
+    label: '48 Speed Post (2-Day Express)',
+    eta: '2 days from dispatch',
+    slabs: [
+      { maxGrams: 50, label: 'Up to 50 g', local: 61, upTo200: 61, midRange: 61 },
+      { maxGrams: 250, label: '51 – 250 g', local: 77, upTo200: 77, midRange: 82 },
+      { maxGrams: 500, label: '251 – 500 g', local: 91, upTo200: null, midRange: 98 }
+    ]
+  }
+};
+
+function calculateTimeBoundSpeedPost(method, pincode, weightGrams = 250) {
+  const cfg = SPEED_TIME_BOUND_RATES[method];
+  if (!cfg) return { valid: false, error: 'Unsupported Speed Post tier.' };
+
+  const zone = classifyZone(pincode);
+  if (!zone) {
+    return { valid: false, error: 'Please enter a valid 6-digit Indian PIN code (starting with 1–8).' };
+  }
+
+  const w = Math.max(1, Math.round(Number(weightGrams) || 250));
+  if (w > 500) {
+    return {
+      valid: false,
+      unavailable: true,
+      method,
+      methodLabel: cfg.label,
+      error: `${cfg.label} is only available up to 500 g (your cart is ~${w} g). Please choose Standard Speed Post Parcel or India Post.`
+    };
+  }
+
+  const slab = cfg.slabs.find(s => w <= s.maxGrams);
+  const tierKey = zone.key === 'local' ? 'local' : zone.key === 'withinState' ? 'upTo200' : 'midRange';
+  const baseRate = slab ? slab[tierKey] : null;
+
+  if (baseRate === null) {
+    return {
+      valid: false,
+      unavailable: true,
+      method,
+      methodLabel: cfg.label,
+      error: `${cfg.label} for ${slab.label} (${zone.label}) requires post office rate confirmation. Please choose Standard Speed Post Parcel or contact seller.`
+    };
+  }
+
+  const gst = Math.round(baseRate * GST_RATE * 100) / 100;
+  const totalFee = Math.round((baseRate + gst) * 100) / 100;
+
+  return {
+    valid: true,
+    method,
+    methodLabel: cfg.label,
+    origin: ORIGIN,
+    pincode: String(pincode).trim(),
+    zoneKey: zone.key,
+    zoneLabel: zone.label,
+    weightGrams: w,
+    slabLabel: slab.label,
+    baseRate,
+    addOnTotal: 0,
+    gst,
+    totalFee,
+    estimatedDelivery: `${cfg.eta} (Includes free OTP delivery)`
+  };
+}
+
+function calculateShippingOption(method, pincode, weightGrams = 250, options = {}) {
+  if (method === 'speed_post') return calculateSpeedPostShipping(pincode, weightGrams, options);
+  if (method === 'speed_post_24' || method === 'speed_post_48') {
+    return calculateTimeBoundSpeedPost(method, pincode, weightGrams);
+  }
+  return calculateIndiaPostShipping(pincode, weightGrams);
 }
 
 module.exports = {
@@ -135,9 +282,13 @@ module.exports = {
   GST_RATE,
   SLABS,
   EXTRA_KG_RATE,
+  SPEED_TIME_BOUND_RATES,
   isValidIndianPincode,
   classifyZone,
   getItemUnitWeightGrams,
   estimateCartWeightGrams,
-  calculateIndiaPostShipping
+  calculateIndiaPostShipping,
+  calculateSpeedPostShipping,
+  calculateTimeBoundSpeedPost,
+  calculateShippingOption
 };

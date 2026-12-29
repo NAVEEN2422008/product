@@ -211,12 +211,13 @@
                       </div>
                     <% } %>
 
-                    <!-- Delivery Option & Payment Status Box (India Post / Porter) -->
+                    <!-- Delivery Option & Payment Status Box (India Post / Speed Post / Porter) -->
                     <div style="margin-top: 12px; padding: 12px; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid <%= order.deliveryPaid ? 'rgba(34,197,94,0.4)' : 'rgba(245,158,11,0.4)' %>;">
                       <div style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase; color: <%= order.deliveryMethod === 'porter' ? '#fbbf24' : '#60a5fa' %>; margin-bottom: 4px;">
-                        <%= order.deliveryMethod === 'porter' ? '🚚 Porter (Pay Delivery Later)' : '📮 India Post Parcel (Retail)' %>
+                        <%= order.deliveryMethodLabel || (order.deliveryMethod === 'porter' ? '🚚 Porter (Pay Delivery Later)' : '📮 India Post Parcel (Retail)') %>
                       </div>
                       <div style="font-size: 0.8rem; color: #cbd5e1; line-height: 1.45;">
+                        <% if (order.deliveryEstimatedTime) { %>ETA: <strong><%= order.deliveryEstimatedTime %></strong><br><% } %>
                         <% if (order.deliveryZone) { %>Zone: <strong><%= order.deliveryZone %></strong> (<%= order.deliveryWeightSlab || 'Up to 500 g' %>)<br><% } %>
                         Delivery Fee: <strong>₹<%= (order.deliveryFee || order.shipping || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }) %></strong><br>
                         Status: <strong style="color: <%= order.deliveryPaid ? '#4ade80' : '#fbbf24' %>;"><%= order.deliveryPaid ? '✓ Delivery Paid' : (order.deliveryPaymentStatus || 'Pending') %></strong>

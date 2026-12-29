@@ -1100,11 +1100,15 @@ app.get('/checkout', (req, res) => {
   });
 });
 
-// 8b. Live India Post Tariff Calculator API
+// 8b. Live India Post / Speed Post Tariff Calculator API
 app.get('/api/shipping/india-post', (req, res) => {
   const pincode = String(req.query.pincode || '').trim();
   const weightGrams = parseInt(req.query.weightGrams, 10) || 250;
-  const quote = shipping.calculateIndiaPostShipping(pincode, weightGrams);
+  const method = String(req.query.method || 'india_post').trim();
+  const quote = shipping.calculateShippingOption(method, pincode, weightGrams, {
+    otp: req.query.otp === 'true' || req.query.otp === '1',
+    registration: req.query.reg === 'true' || req.query.reg === '1'
+  });
   res.status(quote.valid ? 200 : 400).json(quote);
 });
 
@@ -1115,7 +1119,7 @@ app.post('/checkout', upload.single('paymentProof'), async (req, res) => {
     return res.redirect('/cart');
   }
 
-  const { name, email, phone, address, city, pincode, specialNotes, paymentMethod, upiTransactionId, couponCode, deliveryMethod } = req.body || {};
+  const { name, email, phone, address, city, pincode, specialNotes, paymentMethod, upiTransactionId, couponCode, deliveryMethod, speedPostOtp, speedPostReg } = req.body || {};
 
   // Server-side field sanitization and validation
   const cleanName = (name || '').trim();
@@ -1126,7 +1130,10 @@ app.post('/checkout', upload.single('paymentProof'), async (req, res) => {
   const cleanPincode = (pincode || '').trim();
   const cleanUpiId = (upiTransactionId || '').trim();
   const cleanCoupon = (couponCode || '').trim().toUpperCase();
-  const cleanDeliveryMethod = deliveryMethod === 'porter' ? 'porter' : 'india_post';
+  const allowedMethods = new Set(['india_post', 'speed_post', 'speed_post_24', 'speed_post_48', 'porter']);
+  const cleanDeliveryMethod = allowedMethods.has(deliveryMethod) ? deliveryMethod : 'india_post';
+  const wantsOtp = speedPostOtp === 'on' || speedPostOtp === 'true' || speedPostOtp === '1';
+  const wantsReg = speedPostReg === 'on' || speedPostReg === 'true' || speedPostReg === '1';
   const isUpi = paymentMethod && paymentMethod.includes('UPI');
 
   if (!cleanName || cleanName.length < 2 || cleanName.length > 100) {
@@ -1172,6 +1179,16 @@ app.post('/checkout', upload.single('paymentProof'), async (req, res) => {
   const subtotal = items.reduce((sum, item) => sum + (item.unitPrice * item.quantity), 0);
   const estimatedWeightGrams = shipping.estimateCartWeightGrams(items, products);
   const indiaPostQuote = shipping.calculateIndiaPostShipping(cleanPincode, estimatedWeightGrams);
+  const selectedQuote = cleanDeliveryMethod === 'porter'
+    ? indiaPostQuote
+    : shipping.calculateShippingOption(cleanDeliveryMethod, cleanPincode, estimatedWeightGrams, {
+        otp: wantsOtp,
+        registration: wantsReg
+      });
+
+  if (cleanDeliveryMethod !== 'porter' && !selectedQuote.valid) {
+    return res.redirect('/checkout?error=' + encodeURIComponent(selectedQuote.error || 'Selected delivery option is unavailable for this PIN code/weight.'));
+  }
 
   const isSathyabamaPincode = cleanPincode === '600119';
   const hasSathyabamaInAddress = /sathyabama|sist|jeppiaar/i.test(cleanAddress) || /sathyabama|sist|jeppiaar/i.test(cleanCity);
@@ -1183,6 +1200,8 @@ app.post('/checkout', upload.single('paymentProof'), async (req, res) => {
   let discount = 0;
   let deliveryPaid = false;
   let deliveryPaymentStatus = '';
+  let deliveryMethodLabel = 'India Post Parcel (Retail)';
+  let deliveryEstimatedTime = '4–7+ working days from dispatch';
 
   if (cleanDeliveryMethod === 'porter') {
     shippingBase = 0;
@@ -1190,18 +1209,22 @@ app.post('/checkout', upload.single('paymentProof'), async (req, res) => {
     shippingTotal = 0;
     deliveryPaid = false;
     deliveryPaymentStatus = 'Pending (Pay Later — Porter)';
+    deliveryMethodLabel = 'Porter (Arrange & Pay Later)';
+    deliveryEstimatedTime = 'Same-day / timing confirmed with seller';
   } else {
-    shippingBase = indiaPostQuote.baseRate;
-    shippingGst = indiaPostQuote.gst;
-    shippingTotal = indiaPostQuote.totalFee;
+    shippingBase = selectedQuote.baseRate + (selectedQuote.addOnTotal || 0);
+    shippingGst = selectedQuote.gst;
+    shippingTotal = selectedQuote.totalFee;
+    deliveryMethodLabel = selectedQuote.methodLabel;
+    deliveryEstimatedTime = selectedQuote.estimatedDelivery;
     if (isSathyabamaCoupon) {
       discount = shippingTotal;
       shippingTotal = 0;
       deliveryPaid = true;
       deliveryPaymentStatus = 'FREE (SATHYABAMA Campus Coupon)';
     } else {
-      deliveryPaid = !isUpi ? false : false; // Admin verifies or confirms payment
-      deliveryPaymentStatus = isUpi ? 'Pending Verification (Included in Order UPI)' : 'COD (Pay on Delivery)';
+      deliveryPaid = false;
+      deliveryPaymentStatus = isUpi ? `Pending Verification (Included in Order UPI)` : 'COD (Pay on Delivery)';
     }
   }
 
@@ -1221,11 +1244,12 @@ app.post('/checkout', upload.single('paymentProof'), async (req, res) => {
       specialNotes: (specialNotes || '').trim()
     },
     deliveryMethod: cleanDeliveryMethod,
-    deliveryMethodLabel: cleanDeliveryMethod === 'porter' ? 'Porter (Arrange & Pay Later)' : 'India Post Parcel (Retail)',
+    deliveryMethodLabel,
+    deliveryEstimatedTime,
     deliveryOrigin: `${shipping.ORIGIN.area}, ${shipping.ORIGIN.city} - ${shipping.ORIGIN.pincode}`,
     deliveryWeightGrams: estimatedWeightGrams,
-    deliveryZone: indiaPostQuote.zoneLabel,
-    deliveryWeightSlab: indiaPostQuote.slabLabel,
+    deliveryZone: selectedQuote.zoneLabel,
+    deliveryWeightSlab: selectedQuote.slabLabel,
     deliveryBaseRate: shippingBase,
     deliveryGst: shippingGst,
     deliveryFee: shippingTotal,

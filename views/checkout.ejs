@@ -92,38 +92,82 @@
               </div>
             </div>
 
-            <!-- Delivery Method Selector: India Post vs Porter -->
+            <!-- Delivery Method Selector: India Post, Speed Post, 24h, 48h & Porter -->
             <div class="form-group" style="margin-top: 16px;">
               <label style="font-weight: 700; margin-bottom: 8px; display: block;">Select Delivery Option <span class="req-star">*</span></label>
-              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
-                <label id="deliveryCardIndiaPost" style="display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 10px; border: 2px solid #ff1744; background: rgba(255, 23, 68, 0.08); cursor: pointer;">
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;">
+                <label id="deliveryCard_india_post" class="delivery-opt-card" style="display: flex; flex-direction: column; gap: 5px; padding: 12px; border-radius: 10px; border: 2px solid #ff1744; background: rgba(255, 23, 68, 0.08); cursor: pointer;">
                   <div style="display: flex; align-items: center; gap: 8px;">
                     <input type="radio" name="deliveryMethod" value="india_post" checked onchange="selectDeliveryMethod('india_post')">
-                    <strong>📮 India Post (Parcel – Retail)</strong>
+                    <strong>📮 India Post Parcel</strong>
                   </div>
-                  <span style="font-size: 0.78rem; color: #cbd5e1;">Tracked surface delivery • 4–7+ working days</span>
-                  <span id="cardIndiaPostPrice" style="font-size: 0.88rem; font-weight: 800; color: #4ade80;">Calculating...</span>
+                  <span style="font-size: 0.76rem; color: #cbd5e1;">4–7+ working days from dispatch</span>
+                  <span id="cardPrice_india_post" style="font-size: 0.85rem; font-weight: 800; color: #4ade80;">Calculating...</span>
                 </label>
 
-                <label id="deliveryCardPorter" style="display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 10px; border: 2px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.02); cursor: pointer;">
+                <label id="deliveryCard_speed_post" class="delivery-opt-card" style="display: flex; flex-direction: column; gap: 5px; padding: 12px; border-radius: 10px; border: 2px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.02); cursor: pointer;">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <input type="radio" name="deliveryMethod" value="speed_post" onchange="selectDeliveryMethod('speed_post')">
+                    <strong>⚡ Speed Post Parcel</strong>
+                  </div>
+                  <span id="cardEta_speed_post" style="font-size: 0.76rem; color: #cbd5e1;">1–5 days from dispatch</span>
+                  <span id="cardPrice_speed_post" style="font-size: 0.85rem; font-weight: 800; color: #60a5fa;">Calculating...</span>
+                </label>
+
+                <label id="deliveryCard_speed_post_24" class="delivery-opt-card" style="display: flex; flex-direction: column; gap: 5px; padding: 12px; border-radius: 10px; border: 2px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.02); cursor: pointer;">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <input type="radio" name="deliveryMethod" value="speed_post_24" onchange="selectDeliveryMethod('speed_post_24')">
+                    <strong>🚀 24 Speed Post</strong>
+                  </div>
+                  <span style="font-size: 0.76rem; color: #cbd5e1;">Next Day (1 day) from dispatch • Free OTP</span>
+                  <span id="cardPrice_speed_post_24" style="font-size: 0.85rem; font-weight: 800; color: #c084fc;">Calculating...</span>
+                </label>
+
+                <label id="deliveryCard_speed_post_48" class="delivery-opt-card" style="display: flex; flex-direction: column; gap: 5px; padding: 12px; border-radius: 10px; border: 2px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.02); cursor: pointer;">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <input type="radio" name="deliveryMethod" value="speed_post_48" onchange="selectDeliveryMethod('speed_post_48')">
+                    <strong>⏱️ 48 Speed Post</strong>
+                  </div>
+                  <span style="font-size: 0.76rem; color: #cbd5e1;">2 days from dispatch • Free OTP</span>
+                  <span id="cardPrice_speed_post_48" style="font-size: 0.85rem; font-weight: 800; color: #38bdf8;">Calculating...</span>
+                </label>
+
+                <label id="deliveryCard_porter" class="delivery-opt-card" style="display: flex; flex-direction: column; gap: 5px; padding: 12px; border-radius: 10px; border: 2px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.02); cursor: pointer;">
                   <div style="display: flex; align-items: center; gap: 8px;">
                     <input type="radio" name="deliveryMethod" value="porter" onchange="selectDeliveryMethod('porter')">
-                    <strong>🚚 Porter (Pay Delivery Later)</strong>
+                    <strong>🚚 Porter (Pay Later)</strong>
                   </div>
-                  <span style="font-size: 0.78rem; color: #cbd5e1;">No fixed tariff • Pay product price now, delivery later</span>
-                  <span style="font-size: 0.88rem; font-weight: 800; color: #fbbf24;">₹0 due now (settle with seller)</span>
+                  <span style="font-size: 0.76rem; color: #cbd5e1;">Same-day / scheduled timing with seller</span>
+                  <span style="font-size: 0.85rem; font-weight: 800; color: #fbbf24;">₹0 due now (settle later)</span>
                 </label>
               </div>
             </div>
 
-            <!-- Live India Post Tariff Breakdown Box -->
+            <!-- Optional Add-ons for Standard Speed Post Parcel -->
+            <div id="speedPostAddonsBox" style="display: none; margin-top: 10px; padding: 12px 14px; border-radius: 10px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.3); font-size: 0.82rem; color: #dbeafe;">
+              <strong style="display: block; margin-bottom: 6px;">Optional Speed Post Add-ons (excl. 18% GST):</strong>
+              <div style="display: flex; gap: 18px; flex-wrap: wrap;">
+                <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                  <input type="checkbox" name="speedPostOtp" id="speedPostOtpCheck" onchange="validateDeliveryLocation()">
+                  <span>OTP Delivery (+₹5)</span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                  <input type="checkbox" name="speedPostReg" id="speedPostRegCheck" onchange="validateDeliveryLocation()">
+                  <span>Registration (+₹5)</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Live India Post / Speed Post Tariff Breakdown Box -->
             <div id="indiaPostBreakdownBox" style="margin-top: 12px; padding: 14px; border-radius: 10px; background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.25); font-size: 0.84rem; color: #e2e8f0; line-height: 1.55;">
+              <div style="display: flex; justify-content: space-between;"><span>Selected Service:</span> <strong id="ipServiceLabel">India Post Parcel (Retail)</strong></div>
               <div style="display: flex; justify-content: space-between;"><span>Detected Zone &amp; Weight Slab:</span> <strong id="ipZoneSlab">—</strong></div>
               <div style="display: flex; justify-content: space-between;"><span>Shipping Base Rate:</span> <strong id="ipBaseRate">—</strong></div>
               <div style="display: flex; justify-content: space-between;"><span>GST on Shipping (18%):</span> <strong id="ipGstRate">—</strong></div>
-              <div style="display: flex; justify-content: space-between; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 6px; margin-top: 6px;"><span>Total India Post Fee:</span> <strong id="ipTotalFee" style="color: #4ade80;">—</strong></div>
-              <div style="font-size: 0.74rem; color: #94a3b8; margin-top: 6px;">
-                Estimated delivery: 4–7+ working days (tracked). Final India Post zone is verified by exact PIN code at dispatch; estimated rate shown.
+              <div style="display: flex; justify-content: space-between; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 6px; margin-top: 6px;"><span>Total Shipping Fee:</span> <strong id="ipTotalFee" style="color: #4ade80;">—</strong></div>
+              <div style="display: flex; justify-content: space-between; margin-top: 4px;"><span>Estimated Delivery:</span> <strong id="ipEtaText" style="color: #93c5fd;">4–7+ working days from dispatch</strong></div>
+              <div id="ipDisclaimerNote" style="font-size: 0.74rem; color: #94a3b8; margin-top: 6px;">
+                Final India Post zone &amp; eligibility are verified by exact PIN code at dispatch from Chromepet (600064); estimated rate shown.
               </div>
             </div>
 
@@ -401,7 +445,14 @@
     const sumName = document.getElementById('step2SummaryName');
     const sumPhone = document.getElementById('step2SummaryPhone');
     const sumAddr = document.getElementById('step2SummaryAddress');
-    const methodLabel = selectedDeliveryMethod === 'porter' ? '🚚 Porter (Pay Delivery Later)' : '📮 India Post Parcel';
+    const METHOD_LABELS = {
+      india_post: '📮 India Post Parcel',
+      speed_post: '⚡ Speed Post Parcel',
+      speed_post_24: '🚀 24 Speed Post (Next-Day)',
+      speed_post_48: '⏱️ 48 Speed Post (2-Day)',
+      porter: '🚚 Porter (Pay Delivery Later)'
+    };
+    const methodLabel = METHOD_LABELS[selectedDeliveryMethod] || '📮 India Post Parcel';
     if (sumName) sumName.textContent = nameEl.value.trim();
     if (sumPhone) sumPhone.textContent = phoneEl.value.trim();
     if (sumAddr) sumAddr.textContent = addressEl.value.trim() + ' (PIN: ' + pincodeEl.value.trim() + ') • ' + methodLabel;
@@ -446,7 +497,28 @@
   const IP_EXTRA_KG = { local: 30, withinState: 50, zoneMetro: 70, otherStates: 90 };
   const METRO_PREFIXES = new Set(['560', '500', '400', '110', '700', '411', '380']);
 
-  function calcIndiaPostClient(pin, weightG) {
+  const SPEED_TB_RATES = {
+    speed_post_24: {
+      label: '24 Speed Post (Next-Day Express)',
+      eta: '1 day (Next Day) from dispatch (Free OTP)',
+      slabs: [
+        { maxGrams: 50, label: 'Up to 50 g', local: 38, upTo200: 94, midRange: 94 },
+        { maxGrams: 250, label: '51 – 250 g', local: 48, upTo200: 118, midRange: 126 },
+        { maxGrams: 500, label: '251 – 500 g', local: 56, upTo200: null, midRange: 150 }
+      ]
+    },
+    speed_post_48: {
+      label: '48 Speed Post (2-Day Express)',
+      eta: '2 days from dispatch (Free OTP)',
+      slabs: [
+        { maxGrams: 50, label: 'Up to 50 g', local: 61, upTo200: 61, midRange: 61 },
+        { maxGrams: 250, label: '51 – 250 g', local: 77, upTo200: 77, midRange: 82 },
+        { maxGrams: 500, label: '251 – 500 g', local: 91, upTo200: null, midRange: 98 }
+      ]
+    }
+  };
+
+  function calcShippingClient(method, pin, weightG) {
     const p = String(pin || '').trim();
     if (!/^[1-8]\d{5}$/.test(p)) return { valid: false };
     const p3 = p.slice(0, 3), p3Num = parseInt(p3, 10);
@@ -456,6 +528,43 @@
     else if (METRO_PREFIXES.has(p3)) { zoneKey = 'zoneMetro'; zoneLabel = 'Zone / Metro'; }
 
     const w = Math.max(1, Math.min(35000, Math.round(weightG || 250)));
+
+    if (method === 'speed_post') {
+      const isLocal = zoneKey === 'local';
+      let baseRate, slabLabel;
+      if (w <= 500) { baseRate = isLocal ? 28 : 90; slabLabel = 'Up to 500 g'; }
+      else if (w <= 1000) { baseRate = isLocal ? 48 : 143; slabLabel = '501 – 1000 g'; }
+      else {
+        const extraKg = Math.ceil((w - 1000) / 1000);
+        baseRate = (isLocal ? 48 : 143) + extraKg * (isLocal ? 30 : 50);
+        slabLabel = `${1 + extraKg} kg (${extraKg} addl. kg est.)`;
+      }
+      const otp = document.getElementById('speedPostOtpCheck')?.checked ? 5 : 0;
+      const reg = document.getElementById('speedPostRegCheck')?.checked ? 5 : 0;
+      const taxable = baseRate + otp + reg;
+      const gst = Math.round(taxable * 0.18 * 100) / 100;
+      const totalFee = Math.round((taxable + gst) * 100) / 100;
+      const etaMap = {
+        local: '1–2 days from dispatch (Local Chennai)',
+        withinState: '1–4 days from dispatch (Within State — TN)',
+        zoneMetro: '1–3 days from dispatch (Metro to Metro)',
+        otherStates: '4–5 working days from dispatch (Rest of India)'
+      };
+      return { valid: true, methodLabel: 'Speed Post Parcel (Express)', zoneLabel, slabLabel, baseRate: taxable, gst, totalFee, eta: etaMap[zoneKey] };
+    }
+
+    if (method === 'speed_post_24' || method === 'speed_post_48') {
+      const cfg = SPEED_TB_RATES[method];
+      if (w > 500) return { valid: false, unavailable: true, error: `${cfg.label} is only available up to 500 g (your cart is ~${w} g).` };
+      const slab = cfg.slabs.find(s => w <= s.maxGrams);
+      const tier = zoneKey === 'local' ? 'local' : zoneKey === 'withinState' ? 'upTo200' : 'midRange';
+      const baseRate = slab[tier];
+      if (baseRate === null) return { valid: false, unavailable: true, error: `${cfg.label} for ${slab.label} (${zoneLabel}) requires post office check.` };
+      const gst = Math.round(baseRate * 0.18 * 100) / 100;
+      const totalFee = Math.round((baseRate + gst) * 100) / 100;
+      return { valid: true, methodLabel: cfg.label, zoneLabel, slabLabel: slab.label, baseRate, gst, totalFee, eta: cfg.eta, note: 'Official 24/48 Speed Post rates are primarily for light items/documents at selected post offices; eligibility confirmed at dispatch.' };
+    }
+
     const slab = IP_SLABS.find(s => w <= s.maxGrams);
     let baseRate, slabLabel;
     if (slab) { baseRate = slab.rates[zoneKey]; slabLabel = slab.label; }
@@ -466,27 +575,29 @@
     }
     const gst = Math.round(baseRate * 0.18 * 100) / 100;
     const totalFee = Math.round((baseRate + gst) * 100) / 100;
-    return { valid: true, zoneLabel, slabLabel, baseRate, gst, totalFee };
+    return { valid: true, methodLabel: 'India Post Parcel (Retail)', zoneLabel, slabLabel, baseRate, gst, totalFee, eta: '4–7+ working days from dispatch (tracked)' };
   }
 
   function selectDeliveryMethod(method) {
-    selectedDeliveryMethod = method === 'porter' ? 'porter' : 'india_post';
-    const cardIP = document.getElementById('deliveryCardIndiaPost');
-    const cardPorter = document.getElementById('deliveryCardPorter');
+    selectedDeliveryMethod = method;
+    ['india_post', 'speed_post', 'speed_post_24', 'speed_post_48', 'porter'].forEach(m => {
+      const card = document.getElementById('deliveryCard_' + m);
+      if (!card) return;
+      if (m === method) {
+        const col = m === 'porter' ? '#f59e0b' : m === 'speed_post_24' ? '#c084fc' : m === 'speed_post_48' ? '#38bdf8' : m === 'speed_post' ? '#3b82f6' : '#ff1744';
+        card.style.borderColor = col;
+        card.style.background = 'rgba(255,255,255,0.06)';
+      } else {
+        card.style.borderColor = 'rgba(255,255,255,0.12)';
+        card.style.background = 'rgba(255,255,255,0.02)';
+      }
+    });
+    const addons = document.getElementById('speedPostAddonsBox');
     const ipBox = document.getElementById('indiaPostBreakdownBox');
     const porterBox = document.getElementById('porterNoticeBox');
-
-    if (selectedDeliveryMethod === 'porter') {
-      if (cardIP) { cardIP.style.borderColor = 'rgba(255,255,255,0.12)'; cardIP.style.background = 'rgba(255,255,255,0.02)'; }
-      if (cardPorter) { cardPorter.style.borderColor = '#f59e0b'; cardPorter.style.background = 'rgba(245,158,11,0.08)'; }
-      if (ipBox) ipBox.style.display = 'none';
-      if (porterBox) porterBox.style.display = 'block';
-    } else {
-      if (cardIP) { cardIP.style.borderColor = '#ff1744'; cardIP.style.background = 'rgba(255,23,68,0.08)'; }
-      if (cardPorter) { cardPorter.style.borderColor = 'rgba(255,255,255,0.12)'; cardPorter.style.background = 'rgba(255,255,255,0.02)'; }
-      if (ipBox) ipBox.style.display = 'block';
-      if (porterBox) porterBox.style.display = 'none';
-    }
+    if (addons) addons.style.display = method === 'speed_post' ? 'block' : 'none';
+    if (ipBox) ipBox.style.display = method === 'porter' ? 'none' : 'block';
+    if (porterBox) porterBox.style.display = method === 'porter' ? 'block' : 'none';
     validateDeliveryLocation();
   }
 
@@ -575,7 +686,7 @@
     recalculateTotals();
   }
 
-  // India Post PIN Code & Porter Delivery Validator
+  // India Post / Speed Post PIN Code & Porter Delivery Validator
   function validateDeliveryLocation() {
     const pincodeEl = document.getElementById('pincode');
     const bannerEl = document.getElementById('deliveryStatusBanner');
@@ -585,25 +696,23 @@
 
     if (!pincodeEl || !bannerEl) return true;
     const pin = pincodeEl.value.trim();
-    const quote = calcIndiaPostClient(pin, estWeightGrams);
 
-    if (quote.valid) {
-      const zoneSlab = document.getElementById('ipZoneSlab');
-      const baseEl = document.getElementById('ipBaseRate');
-      const gstEl = document.getElementById('ipGstRate');
-      const totEl = document.getElementById('ipTotalFee');
-      const cardPrice = document.getElementById('cardIndiaPostPrice');
-      if (zoneSlab) zoneSlab.textContent = `${quote.zoneLabel} — ${quote.slabLabel}`;
-      if (baseEl) baseEl.textContent = `₹${quote.baseRate}`;
-      if (gstEl) gstEl.textContent = `₹${quote.gst.toFixed(2)}`;
-      if (totEl) totEl.textContent = `₹${quote.totalFee.toFixed(2)}`;
-      if (cardPrice) cardPrice.textContent = `₹${quote.totalFee.toFixed(2)} (incl. 18% GST)`;
-    } else {
-      const cardPrice = document.getElementById('cardIndiaPostPrice');
-      if (cardPrice) cardPrice.textContent = 'Enter 6-digit PIN code';
-    }
+    // Update live price & ETA on every delivery card
+    ['india_post', 'speed_post', 'speed_post_24', 'speed_post_48'].forEach(m => {
+      const q = calcShippingClient(m, pin, estWeightGrams);
+      const priceEl = document.getElementById('cardPrice_' + m);
+      if (priceEl) {
+        if (q.valid) priceEl.textContent = `₹${q.totalFee.toFixed(2)} (incl. GST)`;
+        else if (q.unavailable) priceEl.textContent = 'Check post office';
+        else priceEl.textContent = 'Enter 6-digit PIN';
+      }
+      if (m === 'speed_post' && q.valid) {
+        const etaEl = document.getElementById('cardEta_speed_post');
+        if (etaEl) etaEl.textContent = q.eta;
+      }
+    });
 
-    if (!quote.valid) {
+    if (!/^[1-8]\d{5}$/.test(pin)) {
       bannerEl.className = 'delivery-status-banner blocked';
       bannerEl.innerHTML = `⚠️ Please enter a valid <strong>6-digit Indian PIN code</strong> (starting with 1–8) to calculate delivery.`;
       if (submitBtn) { submitBtn.disabled = true; submitBtn.style.opacity = '0.5'; submitBtn.style.cursor = 'not-allowed'; }
@@ -615,8 +724,24 @@
       appliedDiscountVal = 0;
       if (deliveryFeeEl) deliveryFeeEl.innerHTML = '<span style="color:#fbbf24; font-weight:700;">Pay Later (Porter)</span>';
       bannerEl.className = 'delivery-status-banner eligible';
-      bannerEl.innerHTML = `🚚 <strong>Porter Selected</strong>: Pay only the product price now. Contact <strong>90369 69700</strong> after ordering to fix Porter timing &amp; fare (or switch to India Post later in My Account).`;
+      bannerEl.innerHTML = `🚚 <strong>Porter Selected</strong>: Pay only the product price now. Contact <strong>90369 69700</strong> after ordering to fix Porter timing &amp; fare.`;
     } else {
+      const quote = calcShippingClient(selectedDeliveryMethod, pin, estWeightGrams);
+      if (!quote.valid) {
+        bannerEl.className = 'delivery-status-banner blocked';
+        bannerEl.innerHTML = `⚠️ ${quote.error || 'Selected option is unavailable for this PIN code/weight.'}`;
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.style.opacity = '0.5'; submitBtn.style.cursor = 'not-allowed'; }
+        return false;
+      }
+
+      document.getElementById('ipServiceLabel').textContent = quote.methodLabel;
+      document.getElementById('ipZoneSlab').textContent = `${quote.zoneLabel} — ${quote.slabLabel}`;
+      document.getElementById('ipBaseRate').textContent = `₹${quote.baseRate}`;
+      document.getElementById('ipGstRate').textContent = `₹${quote.gst.toFixed(2)}`;
+      document.getElementById('ipTotalFee').textContent = `₹${quote.totalFee.toFixed(2)}`;
+      document.getElementById('ipEtaText').textContent = quote.eta;
+      document.getElementById('ipDisclaimerNote').textContent = quote.note || 'Final India Post zone & eligibility are verified by exact PIN code at dispatch from Chromepet (600064); estimated rate shown.';
+
       baseShippingVal = quote.totalFee;
       if (hiddenCoupon === 'SATHYABAMA' && pin === '600119') {
         appliedDiscountVal = baseShippingVal;
@@ -626,7 +751,7 @@
         if (deliveryFeeEl) deliveryFeeEl.textContent = `₹${quote.totalFee.toFixed(2)}`;
       }
       bannerEl.className = 'delivery-status-banner eligible';
-      bannerEl.innerHTML = `✓ <strong>India Post Available</strong> from Chromepet (600064) to PIN <strong>${pin}</strong> — ${quote.zoneLabel}, ${quote.slabLabel}.`;
+      bannerEl.innerHTML = `✓ <strong>${quote.methodLabel}</strong> from Chromepet (600064) to PIN <strong>${pin}</strong> — <strong>${quote.eta}</strong>.`;
     }
 
     if (submitBtn) { submitBtn.disabled = false; submitBtn.style.opacity = '1'; submitBtn.style.cursor = 'pointer'; }
