@@ -68,6 +68,7 @@ let memoryProducts = null;
 let memorySuggestions = null;
 let memoryOrders = null;
 let memoryCustomers = null;
+const memoryVectorDesigns = new Map();
 
 const getFilePath = (fileName) => {
   const targetPath = path.join(WRITABLE_DATA_DIR, fileName);
@@ -269,11 +270,13 @@ const saveCustomerDesign = async (email, designItem) => {
   if (cust) {
     if (!Array.isArray(cust.savedDesigns)) cust.savedDesigns = [];
     const isDup = cust.savedDesigns.some(d =>
-      d.productId === designItem.productId &&
-      d.customText === designItem.customText &&
-      d.customImagePath === designItem.customImagePath &&
-      d.shape === designItem.shape &&
-      d.size === designItem.size
+      (designItem.designId && d.designId === designItem.designId) ||
+      (!designItem.designId &&
+        d.productId === designItem.productId &&
+        d.customText === designItem.customText &&
+        d.customImagePath === designItem.customImagePath &&
+        d.shape === designItem.shape &&
+        d.size === designItem.size)
     );
     if (!isDup) {
       cust.savedDesigns.unshift({
@@ -292,6 +295,48 @@ const saveCustomerDesign = async (email, designItem) => {
       console.warn('[Customer Design Cloud Save Warning]:', err.message);
     }
   }
+};
+
+const saveVectorDesign = async (designObj) => {
+  if (!designObj || !designObj.id) return;
+  memoryVectorDesigns.set(designObj.id, designObj);
+  try {
+    const fPath = getFilePath('vector_designs.json');
+    let all = {};
+    if (fs.existsSync(fPath)) {
+      try { all = JSON.parse(fs.readFileSync(fPath, 'utf-8')) || {}; } catch (_) { all = {}; }
+    }
+    all[designObj.id] = designObj;
+    fs.writeFileSync(fPath, JSON.stringify(all), 'utf-8');
+  } catch (err) {
+    console.warn('[Storage Warning] vector_designs.json write failed (kept in memory):', err.message);
+  }
+  if (fb.isFirebaseEnabled()) {
+    await fb.saveVectorDesignToFirebase(designObj);
+  }
+};
+
+const getVectorDesign = async (designId) => {
+  if (!designId) return null;
+  if (memoryVectorDesigns.has(designId)) return memoryVectorDesigns.get(designId);
+  try {
+    const fPath = getFilePath('vector_designs.json');
+    if (fs.existsSync(fPath)) {
+      const all = JSON.parse(fs.readFileSync(fPath, 'utf-8')) || {};
+      if (all[designId]) {
+        memoryVectorDesigns.set(designId, all[designId]);
+        return all[designId];
+      }
+    }
+  } catch (_) {}
+  if (fb.isFirebaseEnabled()) {
+    const cloud = await fb.getVectorDesignFromFirebase(designId);
+    if (cloud) {
+      memoryVectorDesigns.set(designId, cloud);
+      return cloud;
+    }
+  }
+  return null;
 };
 
 const getCustomerOrders = async (email) => {
@@ -386,7 +431,7 @@ app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://api.qrserver.com https://images.unsplash.com; connect-src 'self'; frame-ancestors 'self'; form-action 'self'"
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://api.qrserver.com https://images.unsplash.com; connect-src 'self' https://cdn.jsdelivr.net; frame-ancestors 'self'; form-action 'self'"
   );
   next();
 });
@@ -545,15 +590,21 @@ app.get('/products', (req, res) => {
 });
 
 // 3. Product Customizer Page
-app.get('/products/:id', (req, res) => {
+app.get('/products/:id', async (req, res) => {
   const products = getProducts();
   const product = products.find(p => p.id === parseInt(req.params.id, 10));
   if (!product) return res.redirect('/products');
   const related = products.filter(p => p.id !== product.id).slice(0, 3);
+  let prefillSpecs = null;
+  if (req.query.designId) {
+    const vd = await getVectorDesign(String(req.query.designId));
+    if (vd && vd.specs) prefillSpecs = vd.specs;
+  }
   res.render('product-detail', {
     title: `Customize ${product.name} | GOODYGUYS Studio`,
     product,
-    related
+    related,
+    prefillSpecs
   });
 });
 
@@ -578,7 +629,11 @@ app.post('/cart/add', upload.fields([
     fontStyle,
     color,
     size,
-    shape
+    shape,
+    dxfContent,
+    svgPreview,
+    dxfFilename,
+    keychainSpecsJson
   } = req.body || {};
 
   const id = parseInt(productId, 10);
@@ -669,9 +724,33 @@ app.post('/cart/add', upload.fields([
     formattedSize = `${formattedSize ? formattedSize + ' ' : ''}[Dimensions: ${req.body.customWidth}cm × ${req.body.customHeight}cm]`;
   }
 
+  let designId = '';
+  let keychainSpecs = null;
+  let cleanDxfFilename = '';
+  if (dxfContent && typeof dxfContent === 'string' && dxfContent.length > 20 && dxfContent.length < 2 * 1024 * 1024) {
+    designId = 'dsn_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    cleanDxfFilename = (dxfFilename || 'custom_keychain.dxf').replace(/[^a-zA-Z0-9_.-]/g, '_');
+    try {
+      keychainSpecs = keychainSpecsJson ? JSON.parse(keychainSpecsJson) : null;
+    } catch (_) {
+      keychainSpecs = null;
+    }
+    saveVectorDesign({
+      id: designId,
+      productId: id,
+      productName: product.name,
+      filename: cleanDxfFilename,
+      dxfContent,
+      svgPreview: typeof svgPreview === 'string' ? svgPreview : '',
+      specs: keychainSpecs,
+      createdAt: new Date().toISOString()
+    }).catch(e => console.warn('[saveVectorDesign error]:', e.message));
+  }
+
   const cartItem = {
     id: 'item_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
     productId: id,
+    productName: product.name,
     unitPrice,
     quantity: qty,
     customText: (customText || '').trim(),
@@ -684,6 +763,9 @@ app.post('/cart/add', upload.fields([
     color: color || '',
     size: formattedSize,
     shape: shape || '',
+    designId,
+    dxfFilename: cleanDxfFilename,
+    keychainSpecs,
     customImageName,
     customImagePath,
     customImagesList,
@@ -707,6 +789,84 @@ app.post('/cart/add', upload.fields([
   res.redirect('/cart');
 });
 
+// 7b. Save Custom Keychain Design Directly to Customer Account (Without Leaving Product Page)
+app.post('/account/save-design', async (req, res) => {
+  const {
+    productId,
+    customText,
+    fontStyle,
+    shape,
+    size,
+    dxfContent,
+    svgPreview,
+    dxfFilename,
+    keychainSpecsJson
+  } = req.body || {};
+
+  const id = parseInt(productId, 10);
+  const products = getProducts();
+  const product = products.find(p => p.id === id);
+  if (!product) return res.status(404).json({ ok: false, error: 'Product not found' });
+
+  if (!dxfContent || typeof dxfContent !== 'string' || dxfContent.length < 20 || dxfContent.length > 2 * 1024 * 1024) {
+    return res.status(400).json({ ok: false, error: 'Design vector data is missing or invalid.' });
+  }
+
+  const designId = 'dsn_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const cleanDxfFilename = (dxfFilename || 'custom_keychain.dxf').replace(/[^a-zA-Z0-9_.-]/g, '_');
+  let keychainSpecs = null;
+  try {
+    keychainSpecs = keychainSpecsJson ? JSON.parse(keychainSpecsJson) : null;
+  } catch (_) {
+    keychainSpecs = null;
+  }
+
+  await saveVectorDesign({
+    id: designId,
+    productId: id,
+    productName: product.name,
+    filename: cleanDxfFilename,
+    dxfContent,
+    svgPreview: typeof svgPreview === 'string' ? svgPreview : '',
+    specs: keychainSpecs,
+    createdAt: new Date().toISOString()
+  });
+
+  const designItem = {
+    id: 'saved_' + Date.now().toString(36),
+    productId: id,
+    productName: product.name,
+    unitPrice: product.price,
+    quantity: 1,
+    customText: (customText || '').trim(),
+    fontStyle: fontStyle || '',
+    size: size || '',
+    shape: shape || '',
+    designId,
+    dxfFilename: cleanDxfFilename,
+    keychainSpecs,
+    addedAt: new Date().toISOString()
+  };
+
+  if (!req.session.customer) {
+    req.session.pendingSavedDesign = designItem;
+    req.session.authNotice = '🎨 Your custom keychain design is preserved! Sign in or create an account to save it to your profile.';
+    return res.json({ ok: false, requiresAuth: true, redirectUrl: '/login?redirect=account&reason=save-design' });
+  }
+
+  await saveCustomerDesign(req.session.customer.email, designItem);
+  return res.json({ ok: true, designId, message: 'Saved to your account!' });
+});
+
+// 7c. Serve Vector SVG Preview Thumbnail Safely
+app.get('/designs/:designId/preview.svg', async (req, res) => {
+  const design = await getVectorDesign(String(req.params.designId || '').replace(/[^a-zA-Z0-9_-]/g, ''));
+  if (!design || !design.svgPreview) return res.status(404).send('Not found');
+  res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.send(design.svgPreview);
+});
+
 // 5. Update Cart Quantity
 app.post('/cart/update', (req, res) => {
   const { index, quantity } = req.body || {};
@@ -723,6 +883,84 @@ app.post('/cart/update', (req, res) => {
   res.redirect('/cart');
 });
 
+// 7b. Save Custom Keychain Design Directly to Customer Account (Without Leaving Product Page)
+app.post('/account/save-design', async (req, res) => {
+  const {
+    productId,
+    customText,
+    fontStyle,
+    shape,
+    size,
+    dxfContent,
+    svgPreview,
+    dxfFilename,
+    keychainSpecsJson
+  } = req.body || {};
+
+  const id = parseInt(productId, 10);
+  const products = getProducts();
+  const product = products.find(p => p.id === id);
+  if (!product) return res.status(404).json({ ok: false, error: 'Product not found' });
+
+  if (!dxfContent || typeof dxfContent !== 'string' || dxfContent.length < 20 || dxfContent.length > 2 * 1024 * 1024) {
+    return res.status(400).json({ ok: false, error: 'Design vector data is missing or invalid.' });
+  }
+
+  const designId = 'dsn_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const cleanDxfFilename = (dxfFilename || 'custom_keychain.dxf').replace(/[^a-zA-Z0-9_.-]/g, '_');
+  let keychainSpecs = null;
+  try {
+    keychainSpecs = keychainSpecsJson ? JSON.parse(keychainSpecsJson) : null;
+  } catch (_) {
+    keychainSpecs = null;
+  }
+
+  await saveVectorDesign({
+    id: designId,
+    productId: id,
+    productName: product.name,
+    filename: cleanDxfFilename,
+    dxfContent,
+    svgPreview: typeof svgPreview === 'string' ? svgPreview : '',
+    specs: keychainSpecs,
+    createdAt: new Date().toISOString()
+  });
+
+  const designItem = {
+    id: 'saved_' + Date.now().toString(36),
+    productId: id,
+    productName: product.name,
+    unitPrice: product.price,
+    quantity: 1,
+    customText: (customText || '').trim(),
+    fontStyle: fontStyle || '',
+    size: size || '',
+    shape: shape || '',
+    designId,
+    dxfFilename: cleanDxfFilename,
+    keychainSpecs,
+    addedAt: new Date().toISOString()
+  };
+
+  if (!req.session.customer) {
+    req.session.pendingSavedDesign = designItem;
+    req.session.authNotice = '🎨 Your custom keychain design is preserved! Sign in or create an account to save it to your profile.';
+    return res.json({ ok: false, requiresAuth: true, redirectUrl: '/login?redirect=account&reason=save-design' });
+  }
+
+  await saveCustomerDesign(req.session.customer.email, designItem);
+  return res.json({ ok: true, designId, message: 'Saved to your account!' });
+});
+
+// 7c. Serve Vector SVG Preview Thumbnail Safely
+app.get('/designs/:designId/preview.svg', async (req, res) => {
+  const design = await getVectorDesign(String(req.params.designId || '').replace(/[^a-zA-Z0-9_-]/g, ''));
+  if (!design || !design.svgPreview) return res.status(404).send('Not found');
+  res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.send(design.svgPreview);
+});
+
 // 6. Remove From Cart
 app.post('/cart/remove', (req, res) => {
   const { index } = req.body || {};
@@ -731,6 +969,84 @@ app.post('/cart/remove', (req, res) => {
     req.session.cart.splice(idx, 1);
   }
   res.redirect('/cart');
+});
+
+// 7b. Save Custom Keychain Design Directly to Customer Account (Without Leaving Product Page)
+app.post('/account/save-design', async (req, res) => {
+  const {
+    productId,
+    customText,
+    fontStyle,
+    shape,
+    size,
+    dxfContent,
+    svgPreview,
+    dxfFilename,
+    keychainSpecsJson
+  } = req.body || {};
+
+  const id = parseInt(productId, 10);
+  const products = getProducts();
+  const product = products.find(p => p.id === id);
+  if (!product) return res.status(404).json({ ok: false, error: 'Product not found' });
+
+  if (!dxfContent || typeof dxfContent !== 'string' || dxfContent.length < 20 || dxfContent.length > 2 * 1024 * 1024) {
+    return res.status(400).json({ ok: false, error: 'Design vector data is missing or invalid.' });
+  }
+
+  const designId = 'dsn_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const cleanDxfFilename = (dxfFilename || 'custom_keychain.dxf').replace(/[^a-zA-Z0-9_.-]/g, '_');
+  let keychainSpecs = null;
+  try {
+    keychainSpecs = keychainSpecsJson ? JSON.parse(keychainSpecsJson) : null;
+  } catch (_) {
+    keychainSpecs = null;
+  }
+
+  await saveVectorDesign({
+    id: designId,
+    productId: id,
+    productName: product.name,
+    filename: cleanDxfFilename,
+    dxfContent,
+    svgPreview: typeof svgPreview === 'string' ? svgPreview : '',
+    specs: keychainSpecs,
+    createdAt: new Date().toISOString()
+  });
+
+  const designItem = {
+    id: 'saved_' + Date.now().toString(36),
+    productId: id,
+    productName: product.name,
+    unitPrice: product.price,
+    quantity: 1,
+    customText: (customText || '').trim(),
+    fontStyle: fontStyle || '',
+    size: size || '',
+    shape: shape || '',
+    designId,
+    dxfFilename: cleanDxfFilename,
+    keychainSpecs,
+    addedAt: new Date().toISOString()
+  };
+
+  if (!req.session.customer) {
+    req.session.pendingSavedDesign = designItem;
+    req.session.authNotice = '🎨 Your custom keychain design is preserved! Sign in or create an account to save it to your profile.';
+    return res.json({ ok: false, requiresAuth: true, redirectUrl: '/login?redirect=account&reason=save-design' });
+  }
+
+  await saveCustomerDesign(req.session.customer.email, designItem);
+  return res.json({ ok: true, designId, message: 'Saved to your account!' });
+});
+
+// 7c. Serve Vector SVG Preview Thumbnail Safely
+app.get('/designs/:designId/preview.svg', async (req, res) => {
+  const design = await getVectorDesign(String(req.params.designId || '').replace(/[^a-zA-Z0-9_-]/g, ''));
+  if (!design || !design.svgPreview) return res.status(404).send('Not found');
+  res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.send(design.svgPreview);
 });
 
 // 7. Cart Page
@@ -1106,6 +1422,12 @@ app.post('/login', async (req, res) => {
       return res.redirect('/cart');
     }
 
+    if (req.session.pendingSavedDesign) {
+      await saveCustomerDesign(customer.email, req.session.pendingSavedDesign);
+      delete req.session.pendingSavedDesign;
+      return res.redirect('/account?tab=designs');
+    }
+
     if (targetRedirect === 'cart') return res.redirect('/cart');
     res.redirect('/account');
   } catch (err) {
@@ -1177,6 +1499,12 @@ app.post('/signup', async (req, res) => {
       return res.redirect('/cart');
     }
 
+    if (req.session.pendingSavedDesign) {
+      await saveCustomerDesign(newCustomer.email, req.session.pendingSavedDesign);
+      delete req.session.pendingSavedDesign;
+      return res.redirect('/account?tab=designs');
+    }
+
     if (targetRedirect === 'cart') return res.redirect('/cart');
     res.redirect('/account');
   } catch (err) {
@@ -1235,6 +1563,7 @@ app.post('/account/reorder', async (req, res) => {
       const reorderItem = {
         id: 'item_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
         productId: design.productId,
+        productName: design.productName || '',
         unitPrice: design.unitPrice || 100,
         quantity: 1,
         customText: design.customText || '',
@@ -1246,6 +1575,9 @@ app.post('/account/reorder', async (req, res) => {
         color: design.color || '',
         size: design.size || '',
         shape: design.shape || '',
+        designId: design.designId || '',
+        dxfFilename: design.dxfFilename || '',
+        keychainSpecs: design.keychainSpecs || null,
         customImageName: design.customImageName || '',
         customImagePath: design.customImagePath || '',
         addedAt: new Date().toISOString()
@@ -1259,6 +1591,84 @@ app.post('/account/reorder', async (req, res) => {
   }
 
   res.redirect('/cart');
+});
+
+// 7b. Save Custom Keychain Design Directly to Customer Account (Without Leaving Product Page)
+app.post('/account/save-design', async (req, res) => {
+  const {
+    productId,
+    customText,
+    fontStyle,
+    shape,
+    size,
+    dxfContent,
+    svgPreview,
+    dxfFilename,
+    keychainSpecsJson
+  } = req.body || {};
+
+  const id = parseInt(productId, 10);
+  const products = getProducts();
+  const product = products.find(p => p.id === id);
+  if (!product) return res.status(404).json({ ok: false, error: 'Product not found' });
+
+  if (!dxfContent || typeof dxfContent !== 'string' || dxfContent.length < 20 || dxfContent.length > 2 * 1024 * 1024) {
+    return res.status(400).json({ ok: false, error: 'Design vector data is missing or invalid.' });
+  }
+
+  const designId = 'dsn_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const cleanDxfFilename = (dxfFilename || 'custom_keychain.dxf').replace(/[^a-zA-Z0-9_.-]/g, '_');
+  let keychainSpecs = null;
+  try {
+    keychainSpecs = keychainSpecsJson ? JSON.parse(keychainSpecsJson) : null;
+  } catch (_) {
+    keychainSpecs = null;
+  }
+
+  await saveVectorDesign({
+    id: designId,
+    productId: id,
+    productName: product.name,
+    filename: cleanDxfFilename,
+    dxfContent,
+    svgPreview: typeof svgPreview === 'string' ? svgPreview : '',
+    specs: keychainSpecs,
+    createdAt: new Date().toISOString()
+  });
+
+  const designItem = {
+    id: 'saved_' + Date.now().toString(36),
+    productId: id,
+    productName: product.name,
+    unitPrice: product.price,
+    quantity: 1,
+    customText: (customText || '').trim(),
+    fontStyle: fontStyle || '',
+    size: size || '',
+    shape: shape || '',
+    designId,
+    dxfFilename: cleanDxfFilename,
+    keychainSpecs,
+    addedAt: new Date().toISOString()
+  };
+
+  if (!req.session.customer) {
+    req.session.pendingSavedDesign = designItem;
+    req.session.authNotice = '🎨 Your custom keychain design is preserved! Sign in or create an account to save it to your profile.';
+    return res.json({ ok: false, requiresAuth: true, redirectUrl: '/login?redirect=account&reason=save-design' });
+  }
+
+  await saveCustomerDesign(req.session.customer.email, designItem);
+  return res.json({ ok: true, designId, message: 'Saved to your account!' });
+});
+
+// 7c. Serve Vector SVG Preview Thumbnail Safely
+app.get('/designs/:designId/preview.svg', async (req, res) => {
+  const design = await getVectorDesign(String(req.params.designId || '').replace(/[^a-zA-Z0-9_-]/g, ''));
+  if (!design || !design.svgPreview) return res.status(404).send('Not found');
+  res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.send(design.svgPreview);
 });
 
 // 8. Download Customer Data Archive (ClassifiedLearn Checklist Item #5)
@@ -1462,6 +1872,26 @@ app.post('/admin/orders/verify-payment', requireAdmin, async (req, res) => {
   }
   await fb.verifyPaymentInFirebase(orderId);
   res.redirect('/admin?tab=orders');
+});
+
+// Admin: Download Laser-Ready DXF (R12) for an Ordered Keychain
+app.get('/admin/designs/:designId/dxf', requireAdmin, async (req, res) => {
+  const design = await getVectorDesign(String(req.params.designId || '').replace(/[^a-zA-Z0-9_-]/g, ''));
+  if (!design || !design.dxfContent) return res.status(404).send('DXF design not found');
+  const fname = (design.filename || `${design.id}.dxf`).replace(/[^a-zA-Z0-9_.-]/g, '_');
+  res.setHeader('Content-Type', 'application/dxf');
+  res.setHeader('Content-Disposition', `attachment; filename="${fname}"`);
+  res.send(design.dxfContent);
+});
+
+// Admin: Download Vector SVG for an Ordered Keychain
+app.get('/admin/designs/:designId/svg', requireAdmin, async (req, res) => {
+  const design = await getVectorDesign(String(req.params.designId || '').replace(/[^a-zA-Z0-9_-]/g, ''));
+  if (!design || !design.svgPreview) return res.status(404).send('SVG design not found');
+  const fname = ((design.filename || design.id).replace(/\.dxf$/i, '') + '.svg').replace(/[^a-zA-Z0-9_.-]/g, '_');
+  res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${fname}"`);
+  res.send(design.svgPreview);
 });
 
 // Admin: Toggle Product Active/Inactive

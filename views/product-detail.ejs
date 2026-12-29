@@ -457,55 +457,250 @@
             </div>
           <% } %>
 
-          <!-- 5. NAME ENGRAVED ACRYLIC KEYCHAIN -->
+          <!-- 5. NAME ENGRAVED ACRYLIC KEYCHAIN (FULL INTERACTIVE DXF STUDIO) -->
           <% if (product.customizerType === 'name-engraved-keychain' || product.customizerType === 'acrylic-engrave') { %>
-            <div class="customizer-card-section">
-              <label class="section-label-bold" for="engraveFontSelect">1. Select Engraving Font Style</label>
-              <div class="font-dropdown-wrapper">
-                <select id="engraveFontSelect" name="fontStyle" class="form-input form-input-select font-toolbar-select" onchange="applyEngraveFont(this.value)">
-                  <option value="Dancing Script" style="font-family: 'Dancing Script', cursive;" selected>✍️ Dancing Script (Calligraphy Cursive)</option>
-                  <option value="Bebas Neue" style="font-family: 'Bebas Neue', sans-serif;">💥 Bebas Neue (Bold Streetwear Block)</option>
-                  <option value="Space Grotesk" style="font-family: 'Space Grotesk', sans-serif;">⚡ Space Grotesk (Modern Tech Sans)</option>
-                  <option value="Playfair Display" style="font-family: 'Playfair Display', serif;">✨ Playfair Display (Luxury Serif)</option>
-                  <option value="Permanent Marker" style="font-family: 'Permanent Marker', cursive;">🎨 Permanent Marker (Urban Brush)</option>
-                  <option value="Courier Prime" style="font-family: 'Courier Prime', monospace;">📟 Courier Prime (Typewriter Monospace)</option>
-                  <option value="Pacifico" style="font-family: 'Pacifico', cursive;">🌊 Pacifico (Smooth Flow)</option>
-                </select>
-              </div>
-            </div>
+            <div class="kc-studio-wrapper" style="display: flex; flex-direction: column; gap: 14px;">
 
-            <div class="customizer-card-section">
-              <label class="section-label-bold" for="engraveInput">2. Name or Initials to Engrave <span class="req-star">*</span></label>
-              <input type="text" id="engraveInput" name="customText" required placeholder="e.g. Alex / Priya / 07 / GOAT" class="form-input font-preview-input" oninput="updateLiveLaserEngrave(this.value)" style="font-family: 'Dancing Script', cursive; font-size: 1.15rem;">
-              <span class="field-hint">💡 Precision laser frosting on 4mm optical acrylic. Stainless steel keyring included.</span>
-            </div>
+              <!-- Live Interactive Vector Canvas -->
+              <div class="customizer-card-section" style="padding: 14px; background: #0c0d10; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+                  <label class="section-label-bold" style="margin: 0;">✨ Live Laser Keychain Studio</label>
+                  <div style="display: flex; gap: 6px; align-items: center;">
+                    <span id="kcDimReadout" style="font-family: monospace; font-size: 0.75rem; background: #1c1f27; border: 1px solid #2a2e39; padding: 3px 8px; border-radius: 6px; color: #fff;">— × — mm</span>
+                    <span id="kcPathReadout" style="font-family: monospace; font-size: 0.75rem; background: #1c1f27; border: 1px solid #2a2e39; padding: 3px 8px; border-radius: 6px; color: #9ca3af;">0 paths</span>
+                  </div>
+                </div>
 
-            <!-- Live Visual Preview of Engraved Acrylic Keychain -->
-            <div class="customizer-card-section">
-              <label class="section-label-bold">3. Live Laser Engraving Preview</label>
-              <div class="acrylic-plate-simulator engrave-mode" id="acrylicEngraveSimulator">
-                <div class="acrylic-keyring-hole" title="Laser Drilled Hole for Keyring"></div>
-                <div class="acrylic-plate-shine"></div>
-                <div class="acrylic-engraved-name" id="acrylicEngraveLiveName" style="font-family: 'Dancing Script', cursive;">Alex</div>
-                <div class="acrylic-spec-badge">🔑 Clear Optical Acrylic &bull; Stainless Keyring Included</div>
-              </div>
-            </div>
+                <div style="position: relative; width: 100%; height: 240px; background-color: #090a0d; background-image: linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px); background-size: 24px 24px; border: 1px solid #222631; border-radius: 10px; overflow: hidden; padding: 12px;">
+                  <svg id="kcPreviewSvg" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: 100%; touch-action: none;" role="img" aria-label="Live Keychain Laser Preview"></svg>
+                </div>
 
-            <% if (product.shapes && product.shapes.length > 0) { %>
-              <div class="customizer-card-section">
-                <label class="section-label-bold">4. Keychain Tag Shape</label>
-                <div class="radio-card-grid">
-                  <% product.shapes.forEach((sh, idx) => { %>
-                    <label class="radio-card <%= idx === 0 ? 'active' : '' %>">
-                      <input type="radio" name="shape" value="<%= sh %>" <%= idx === 0 ? 'checked' : '' %>>
-                      <div class="card-radio-content">
-                        <strong><%= sh %></strong>
-                      </div>
-                    </label>
-                  <% }) %>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 0.74rem; color: #9ca3af; flex-wrap: wrap; gap: 8px;">
+                  <span>🔴 Red = Laser Cut &nbsp;•&nbsp; 🔵 Blue = Laser Engrave &nbsp;•&nbsp; 🟠 Drag hole circle to move</span>
                 </div>
               </div>
-            <% } %>
+
+              <!-- 1. Text & Layer -->
+              <div class="customizer-card-section">
+                <label class="section-label-bold" for="kcTextInput">1. Name or Text to Engrave / Cut <span class="req-star">*</span></label>
+                <input type="text" id="kcTextInput" name="customText" required maxlength="40" placeholder="Type name (e.g. Eleanor, Arjun, 07)" class="form-input form-input-lg" autocomplete="off">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px;">
+                  <div>
+                    <label style="font-size: 0.76rem; color: #9ca3af; display: block; margin-bottom: 4px;" for="kcCaseSelect">Letter Case</label>
+                    <select id="kcCaseSelect" class="form-input form-input-select">
+                      <option value="as-is">As Typed</option>
+                      <option value="upper">UPPERCASE</option>
+                      <option value="lower">lowercase</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style="font-size: 0.76rem; color: #9ca3af; display: block; margin-bottom: 4px;" for="kcTextMode">Text Laser Style</label>
+                    <select id="kcTextMode" class="form-input form-input-select">
+                      <option value="ENGRAVE">Frosted Engrave (Blue)</option>
+                      <option value="CUT">Hollow Cut-Through (Red)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2. Font & Custom Upload -->
+              <div class="customizer-card-section">
+                <label class="section-label-bold" for="kcFontSelect">2. Font Style</label>
+                <select id="kcFontSelect" class="form-input form-input-select">
+                  <option value="greatvibes">Great Vibes (Cursive Script)</option>
+                  <option value="pacifico">Pacifico (Connected Script)</option>
+                  <option value="lobster">Lobster (Bold Script)</option>
+                  <option value="bebas">Bebas Neue (Bold Tall)</option>
+                  <option value="archivo">Archivo Black (Heavy Block)</option>
+                  <option value="anton">Anton (Thick Display)</option>
+                  <option value="bungee">Bungee (Blocky Cut)</option>
+                  <option value="permanent">Permanent Marker (Brush)</option>
+                  <option value="playfair">Playfair Display (Luxury Serif)</option>
+                  <option value="pressstart">Press Start 2P (Pixel)</option>
+                  <option value="righteous">Righteous (Rounded Retro)</option>
+                  <option value="oswald">Oswald (Condensed)</option>
+                </select>
+                <div style="margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                  <label for="kcCustomFontInput" style="cursor: pointer; font-size: 0.78rem; color: #60a5fa; border: 1px dashed rgba(96,165,250,0.45); padding: 5px 10px; border-radius: 7px; background: rgba(59,130,246,0.08);">
+                    + Upload Your Own Font (.ttf / .otf / .woff)
+                  </label>
+                  <input id="kcCustomFontInput" type="file" accept=".ttf,.otf,.woff" hidden>
+                  <small id="kcFontStatus" style="font-size: 0.74rem; color: #9ca3af;">Loading font...</small>
+                </div>
+              </div>
+
+              <!-- 3. Body Shape -->
+              <div class="customizer-card-section">
+                <label class="section-label-bold" for="kcShapeSelect">3. Keychain Body Shape</label>
+                <select id="kcShapeSelect" class="form-input form-input-select">
+                  <option value="silhouette">Text Contour / Bubble Silhouette (Matches Name)</option>
+                  <option value="rect">Rounded Rectangle / Bar</option>
+                  <option value="circle">Circle / Oval</option>
+                  <option value="heart">Heart</option>
+                  <option value="pill">Pill / Capsule</option>
+                  <option value="hexagon">Hexagon</option>
+                  <option value="arch">Arch / Badge</option>
+                  <option value="star">Star (5-Point)</option>
+                  <option value="none">None (Text Only)</option>
+                </select>
+
+                <!-- Silhouette Options -->
+                <div id="kcSilhouetteControls" style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;">
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                      <label style="font-size: 0.76rem; color: #9ca3af;" for="kcContourOffsetInput">Contour Offset (mm)</label>
+                      <input id="kcContourOffsetInput" type="number" value="3.5" min="1" max="20" step="0.5" class="form-input">
+                    </div>
+                    <div>
+                      <label style="font-size: 0.76rem; color: #9ca3af;" for="kcTabWallInput">Hole Tab Wall (mm)</label>
+                      <input id="kcTabWallInput" type="number" value="2.5" min="1" max="12" step="0.5" class="form-input">
+                    </div>
+                  </div>
+                  <label style="display: flex; align-items: center; gap: 7px; font-size: 0.8rem; color: #e5e7eb; cursor: pointer;">
+                    <input id="kcFillInnerHolesInput" type="checkbox" checked>
+                    <span>Solid backing (fill inner letter holes)</span>
+                  </label>
+                </div>
+
+                <!-- Geometric Shape Options -->
+                <div id="kcShapePaddingControls" hidden style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;">
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                      <label style="font-size: 0.76rem; color: #9ca3af;" for="kcPadXInput">Padding X (mm)</label>
+                      <input id="kcPadXInput" type="number" value="8" min="0" max="60" step="0.5" class="form-input">
+                    </div>
+                    <div>
+                      <label style="font-size: 0.76rem; color: #9ca3af;" for="kcPadYInput">Padding Y (mm)</label>
+                      <input id="kcPadYInput" type="number" value="6" min="0" max="60" step="0.5" class="form-input">
+                    </div>
+                  </div>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center;">
+                    <div id="kcRadiusField">
+                      <label style="font-size: 0.76rem; color: #9ca3af;" for="kcRadiusInput">Corner Radius (mm)</label>
+                      <input id="kcRadiusInput" type="number" value="5" min="0" max="80" step="0.5" class="form-input">
+                    </div>
+                    <label style="display: flex; align-items: center; gap: 7px; font-size: 0.8rem; color: #e5e7eb; cursor: pointer;">
+                      <input id="kcShapeAutoSizeInput" type="checkbox" checked>
+                      <span>Auto-fit shape</span>
+                    </label>
+                  </div>
+                  <div id="kcShapeCustomSizeRow" hidden style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                      <label style="font-size: 0.76rem; color: #9ca3af;" for="kcShapeWidthInput">Shape Width (mm)</label>
+                      <input id="kcShapeWidthInput" type="number" value="80" min="5" max="600" step="1" class="form-input">
+                    </div>
+                    <div>
+                      <label style="font-size: 0.76rem; color: #9ca3af;" for="kcShapeHeightInput">Shape Height (mm)</label>
+                      <input id="kcShapeHeightInput" type="number" value="20" min="5" max="600" step="1" class="form-input">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 4. Text Dimensions & Curve Smoothness -->
+              <div class="customizer-card-section">
+                <label class="section-label-bold">4. Text Dimensions &amp; Curve Smoothness</label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                  <div>
+                    <label style="font-size: 0.76rem; color: #9ca3af;" for="kcTextWidthInput">Text Width (mm)</label>
+                    <input id="kcTextWidthInput" type="number" value="60" min="5" max="600" step="0.5" class="form-input">
+                  </div>
+                  <div>
+                    <label style="font-size: 0.76rem; color: #9ca3af;" for="kcTextHeightInput">Text Height (mm)</label>
+                    <input id="kcTextHeightInput" type="number" value="22" min="5" max="500" step="0.5" class="form-input">
+                  </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; align-items: center;">
+                  <label style="display: flex; align-items: center; gap: 7px; font-size: 0.8rem; color: #e5e7eb; cursor: pointer;">
+                    <input id="kcLockRatioInput" type="checkbox" checked>
+                    <span>Lock aspect ratio</span>
+                  </label>
+                  <div>
+                    <label style="font-size: 0.76rem; color: #9ca3af;" for="kcSpacingInput">Letter Spacing</label>
+                    <input id="kcSpacingInput" type="number" value="0" min="-20" max="50" step="0.5" class="form-input">
+                  </div>
+                </div>
+                <div style="margin-top: 8px;">
+                  <label style="font-size: 0.76rem; color: #9ca3af;" for="kcSmoothnessInput">Curve Smoothness: <strong id="kcSmoothnessVal">12</strong></label>
+                  <input id="kcSmoothnessInput" type="range" min="2" max="36" value="12" step="1" style="width: 100%;">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px;">
+                  <label style="display: flex; align-items: center; gap: 7px; font-size: 0.78rem; color: #e5e7eb; cursor: pointer;">
+                    <input id="kcShowNodesInput" type="checkbox">
+                    <span>Show curve points</span>
+                  </label>
+                  <label style="display: flex; align-items: center; gap: 7px; font-size: 0.78rem; color: #e5e7eb; cursor: pointer;">
+                    <input id="kcMirrorInput" type="checkbox">
+                    <span>Mirror (acrylic back)</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- 5. Keyring Hole Location -->
+              <div class="customizer-card-section">
+                <label class="section-label-bold">5. Keyring Hole Location (or Drag on Canvas)</label>
+                <label style="display: flex; align-items: center; gap: 7px; font-size: 0.8rem; color: #e5e7eb; cursor: pointer; margin-bottom: 8px;">
+                  <input id="kcHoleEnabled" type="checkbox" checked>
+                  <span>Include laser-cut keyring hole</span>
+                </label>
+                <div id="kcHoleControls" style="display: flex; flex-direction: column; gap: 8px;">
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                      <label style="font-size: 0.76rem; color: #9ca3af;" for="kcHolePosSelect">Preset Position</label>
+                      <select id="kcHolePosSelect" class="form-input form-input-select">
+                        <option value="top-left">Top Left</option>
+                        <option value="top-center">Top Center</option>
+                        <option value="top-right">Top Right</option>
+                        <option value="left">Left Center</option>
+                        <option value="right">Right Center</option>
+                        <option value="bottom-left">Bottom Left</option>
+                        <option value="bottom-center">Bottom Center</option>
+                        <option value="bottom-right">Bottom Right</option>
+                        <option value="custom">Custom (Drag on Canvas)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label style="font-size: 0.76rem; color: #9ca3af;" for="kcHoleDiaInput">Hole Ø (mm)</label>
+                      <input id="kcHoleDiaInput" type="number" value="4" min="1.5" max="20" step="0.5" class="form-input">
+                    </div>
+                  </div>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                    <div>
+                      <label style="font-size: 0.74rem; color: #9ca3af;" for="kcHoleOffsetInput">Edge Offset</label>
+                      <input id="kcHoleOffsetInput" type="number" value="4" min="0" max="40" step="0.5" class="form-input">
+                    </div>
+                    <div>
+                      <label style="font-size: 0.74rem; color: #9ca3af;" for="kcHoleXInput">Hole X (mm)</label>
+                      <input id="kcHoleXInput" type="number" value="0" step="0.5" class="form-input">
+                    </div>
+                    <div>
+                      <label style="font-size: 0.74rem; color: #9ca3af;" for="kcHoleYInput">Hole Y (mm)</label>
+                      <input id="kcHoleYInput" type="number" value="0" step="0.5" class="form-input">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Save Design Directly to Account -->
+              <div class="customizer-card-section" style="background: rgba(59, 130, 246, 0.06); border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 10px; padding: 12px;">
+                <button type="button" id="btnSaveKeychainDesign" style="width: 100%; background: #1e293b; color: #60a5fa; border: 1px solid rgba(96, 165, 250, 0.4); border-radius: 8px; padding: 10px 14px; font-weight: 700; font-size: 0.88rem; cursor: pointer;">
+                  💾 Save This Design to My Account
+                </button>
+                <div id="kcSaveStatus" style="font-size: 0.78rem; margin-top: 6px; text-align: center; color: #9ca3af;">
+                  Save your custom vector design to your profile or add directly to cart below.
+                </div>
+              </div>
+
+              <!-- Hidden Form Fields Synced on Submit -->
+              <input type="hidden" id="hiddenDxfContent" name="dxfContent">
+              <input type="hidden" id="hiddenSvgPreview" name="svgPreview">
+              <input type="hidden" id="hiddenDxfFilename" name="dxfFilename">
+              <input type="hidden" id="hiddenKeychainSpecs" name="keychainSpecsJson">
+              <input type="hidden" id="hiddenKcShape" name="shape">
+              <input type="hidden" id="hiddenKcSize" name="size">
+              <input type="hidden" id="hiddenKcFontStyle" name="fontStyle">
+              <input type="hidden" name="material" value="Transparent Clear (4mm Optical Acrylic)">
+            </div>
           <% } %>
 
           <!-- 6. IMAGE ENGRAVED ACRYLIC KEYCHAIN -->
@@ -1309,5 +1504,16 @@
     });
   }
 </script>
+
+<% if (product.customizerType === 'name-engraved-keychain' || product.customizerType === 'acrylic-engrave') { %>
+  <script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script>
+    window.KEYCHAIN_STUDIO_CONFIG = {
+      productId: <%= product.id %>,
+      prefillSpecs: <%- JSON.stringify(typeof prefillSpecs !== 'undefined' && prefillSpecs ? prefillSpecs : null) %>
+    };
+  </script>
+  <script src="/js/keychain-dxf-studio.js?v=1"></script>
+<% } %>
 
 <%- include('partials/footer') %>

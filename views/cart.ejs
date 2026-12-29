@@ -26,7 +26,11 @@
           <% cartItems.forEach((item, index) => { %>
             <div class="cart-item">
               <div class="cart-item-image">
-                <img src="<%= item.product.image %>" alt="<%= item.product.name %>">
+                <% if (item.designId) { %>
+                  <img src="/designs/<%= item.designId %>/preview.svg" alt="<%= item.product.name %>" style="background: #0b0c10; object-fit: contain; padding: 8px;">
+                <% } else { %>
+                  <img src="<%= item.product.image %>" alt="<%= item.product.name %>">
+                <% } %>
                 <span class="cart-type-badge"><%= item.product.category.replace('-', ' ') %></span>
               </div>
               <div class="cart-item-info">

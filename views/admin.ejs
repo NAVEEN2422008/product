@@ -156,7 +156,24 @@
                             <% if (item.customImageName) { %>
                               <span class="admin-spec-pill upload">📸 Upload: <%= item.customImageName %></span>
                             <% } %>
+                            <% if (item.keychainSpecs) { %>
+                              <span class="admin-spec-pill">Hole: <%= item.keychainSpecs.holeEnabled ? `${item.keychainSpecs.holePos} (Ø${item.keychainSpecs.holeDia}mm)` : 'None' %></span>
+                              <span class="admin-spec-pill">Text Layer: <%= item.keychainSpecs.textMode %><%= item.keychainSpecs.mirror ? ' • MIRRORED' : '' %></span>
+                            <% } %>
                           </div>
+                          <% if (item.designId) { %>
+                            <div style="margin-top: 10px; padding: 10px; background: #0c0d10; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                              <img src="/designs/<%= item.designId %>/preview.svg" alt="Laser Vector Preview" style="height: 54px; max-width: 160px; object-fit: contain; background: #060709; padding: 4px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.12);">
+                              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <a href="/admin/designs/<%= item.designId %>/dxf" style="background: #ff1744; color: #fff; padding: 7px 12px; border-radius: 7px; font-size: 0.78rem; font-weight: 700; text-decoration: none;">
+                                  ⬇️ Download DXF (R12)
+                                </a>
+                                <a href="/admin/designs/<%= item.designId %>/svg" style="background: #1e293b; color: #60a5fa; border: 1px solid rgba(96,165,250,0.35); padding: 7px 12px; border-radius: 7px; font-size: 0.78rem; font-weight: 700; text-decoration: none;">
+                                  ⬇️ Download SVG
+                                </a>
+                              </div>
+                            </div>
+                          <% } %>
                         </div>
                       <% }) %>
                     </div>

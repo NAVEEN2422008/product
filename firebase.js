@@ -293,12 +293,14 @@ const saveCustomerDesignToFirebase = async (email, designItem) => {
     if (doc.exists && Array.isArray(doc.data().savedDesigns)) {
       savedDesigns = doc.data().savedDesigns;
     }
-    const isDuplicate = savedDesigns.some(d => 
-      d.productId === designItem.productId && 
-      d.customText === designItem.customText && 
-      d.customImagePath === designItem.customImagePath &&
-      d.shape === designItem.shape &&
-      d.size === designItem.size
+    const isDuplicate = savedDesigns.some(d =>
+      (designItem.designId && d.designId === designItem.designId) ||
+      (!designItem.designId &&
+        d.productId === designItem.productId &&
+        d.customText === designItem.customText &&
+        d.customImagePath === designItem.customImagePath &&
+        d.shape === designItem.shape &&
+        d.size === designItem.size)
     );
     if (!isDuplicate) {
       savedDesigns.unshift({
@@ -326,6 +328,31 @@ const deleteCustomerFromFirebase = async (email) => {
   }
 };
 
+// ============================================================================
+// VECTOR DXF / SVG DESIGNS
+// ============================================================================
+const saveVectorDesignToFirebase = async (design) => {
+  if (!isFirebaseEnabled() || !design || !design.id) return false;
+  try {
+    await db.collection('vector_designs').doc(design.id).set(design);
+    return true;
+  } catch (err) {
+    console.warn('[Firebase saveVectorDesign Warning]:', err.message);
+    return false;
+  }
+};
+
+const getVectorDesignFromFirebase = async (designId) => {
+  if (!isFirebaseEnabled() || !designId) return null;
+  try {
+    const doc = await db.collection('vector_designs').doc(designId).get();
+    return doc.exists ? doc.data() : null;
+  } catch (err) {
+    console.warn('[Firebase getVectorDesign Warning]:', err.message);
+    return null;
+  }
+};
+
 module.exports = {
   isFirebaseEnabled,
   getOrdersFromFirebase,
@@ -344,5 +371,7 @@ module.exports = {
   saveCustomerToFirebase,
   getCustomerOrdersFromFirebase,
   saveCustomerDesignToFirebase,
-  deleteCustomerFromFirebase
+  deleteCustomerFromFirebase,
+  saveVectorDesignToFirebase,
+  getVectorDesignFromFirebase
 };
