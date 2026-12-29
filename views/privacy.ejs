@@ -28,7 +28,7 @@
         1. Who We Are &amp; Contact Information
       </h2>
       <p>
-        <strong>GOODYGUYS Custom Apparel &amp; Laser Studio</strong> ("GOODYGUYS", "we", "our", or "us") operates the website <a href="https://goodyguys-custom.netlify.app" style="color: #ff3366;">goodyguys-custom.netlify.app</a>. We provide on-demand custom t-shirts, personalized mugs, gaming mousepads, and precision laser-cut optical acrylic products.
+        <strong>GOODYGUYS Custom Apparel &amp; Laser Studio</strong> ("GOODYGUYS", "we", "our", or "us") operates the website <a href="https://goodyguys.vercel.app" style="color: #ff3366;">goodyguys.vercel.app</a>. We provide on-demand custom t-shirts, personalized mugs, gaming mousepads, and precision laser-cut optical acrylic products.
       </p>
       <ul style="padding-left: 20px; margin-bottom: 20px;">
         <li><strong>Official Contact Email:</strong> <a href="mailto:goodyguys.support@gmail.com" style="color: #60a5fa;">goodyguys.support@gmail.com</a></li>
@@ -65,7 +65,7 @@
       <p>To securely host and deliver the GOODYGUYS experience, we partner with industry-leading infrastructure providers under strict confidentiality agreements:</p>
       <ul style="padding-left: 20px; margin-bottom: 20px;">
         <li><strong>Google Cloud Firestore (Database):</strong> Encrypted database service under project <code>goodyguys-5cdf8</code> registered to <code>goodyguys.support@gmail.com</code> for storing verified orders, account profiles, and idea submissions. Data is encrypted at rest using AES-256.</li>
-        <li><strong>Netlify (Hosting &amp; Edge Delivery):</strong> Global CDN and serverless runtime enforcing end-to-end TLS 1.3 encryption across all network transfers.</li>
+        <li><strong>Vercel (Hosting &amp; Edge Delivery):</strong> Global CDN and serverless runtime enforcing end-to-end TLS 1.3 encryption across all network transfers.</li>
         <li><strong>QRServer:</strong> Used exclusively to render static NPCI standard UPI QR codes dynamically in the browser based on the exact checkout order total. No personal identifiers or banking passwords are sent.</li>
       </ul>
 
@@ -75,8 +75,8 @@
       <p>We deploy defensive cybersecurity controls across all layers of GOODYGUYS:</p>
       <ul style="padding-left: 20px; margin-bottom: 20px;">
         <li><strong>Transport Encryption:</strong> 100% of network traffic uses HTTPS (TLS 1.2/1.3) with HTTP Strict Transport Security (HSTS) headers.</li>
-        <li><strong>Cryptographic Password Protection:</strong> Account passwords are protected using the native <code>PBKDF2</code> algorithm with 10,000 iterations and unique 128-bit cryptographic salts. Plaintext passwords never touch our database.</li>
-        <li><strong>File Security &amp; Strict MIME Validation:</strong> Uploaded custom graphics are validated against authorized MIME formats (JPEG, PNG, WEBP, GIF) and stored with randomized alphanumeric slugs to prevent directory traversal or file-inclusion attacks.</li>
+        <li><strong>Cryptographic Password Protection:</strong> Account passwords are protected using the native <code>PBKDF2-SHA256</code> algorithm with 600,000 iterations and unique 128-bit cryptographic salts. Plaintext passwords never touch our database.</li>
+        <li><strong>File Security &amp; Strict Magic-Byte Validation:</strong> Uploaded custom graphics and payment screenshots are validated by both authorized MIME formats (JPEG, PNG, WEBP, GIF) and actual file header magic bytes, stored with randomized alphanumeric slugs, and served strictly to authorized admin/owner sessions.</li>
       </ul>
 
       <h2 style="font-family: 'Space Grotesk', sans-serif; color: #ffffff; font-size: 1.35rem; margin-top: 32px; margin-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px;">
@@ -85,7 +85,7 @@
       <p>In adherence to pre-launch transparency guidelines and data protection standards, you have the right to control your personal data at all times:</p>
       <ul style="padding-left: 20px; margin-bottom: 20px;">
         <li><strong>Right to Download (Data Portability):</strong> You can download a complete JSON archive of your account profile, order history, and saved artwork directly from your <a href="/account" style="color: #ff3366; font-weight: 700;">Customer Account Portal</a> or by writing to <a href="mailto:goodyguys.support@gmail.com" style="color: #60a5fa;">goodyguys.support@gmail.com</a>.</li>
-        <li><strong>Right to Erasure (Account Deletion):</strong> You can request full erasure of your account, contact details, and uploaded artwork via the deletion tool in your account settings or by messaging our support helpline on WhatsApp at <a href="https://wa.me/919036969700" style="color: #4ade80;">+91 9036969700</a>. Deletion is completed within 48 business hours.</li>
+        <li><strong>Right to Erasure (Account Deletion):</strong> You can permanently delete your account profile and saved artwork directly in your account settings (or via WhatsApp at <a href="https://wa.me/919036969700" style="color: #4ade80;">+91 9036969700</a>). Note that completed order invoice records (Order ID, items, total, and payment reference) may be retained as required for tax, accounting, and dispute-resolution compliance.</li>
         <li><strong>Artwork Retention:</strong> Customer-uploaded photos are retained for 30 calendar days following successful delivery to accommodate warranty remakes or reorders, after which raw artwork files are securely purged.</li>
       </ul>
 

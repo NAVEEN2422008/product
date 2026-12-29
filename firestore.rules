@@ -1,0 +1,30 @@
+rules_version = '2';
+
+// ============================================================================
+// GOODYGUYS E-Commerce (Project: goodyguys-5cdf8)
+// Firestore Security Rules — Default Deny-All
+// ============================================================================
+//
+// Architecture & Assumed Data Model:
+// All Cloud Firestore reads and writes are performed exclusively server-side
+// via `firebase-admin` (Firebase Admin SDK), which authenticates with a
+// service account and bypasses Firestore Security Rules.
+//
+// Protected Collections (server-side Admin SDK only):
+//   - orders
+//   - customers
+//   - products
+//   - suggestions
+//   - vector_designs
+//
+// Because no client-side Firebase SDK requests are used or permitted, all
+// direct client and unauthenticated requests are denied by default.
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -7,20 +7,20 @@
   <meta name="color-scheme" content="dark">
   <title><%= typeof title !== 'undefined' && title ? title : 'GOODYGUYS — Crafted for the Creators | Custom Streetwear & Precision Laser Studio' %></title>
   <meta name="description" content="<%= typeof description !== 'undefined' && description ? description : 'GOODYGUYS Studio: Premium custom streetwear t-shirts, personalized photo drinkware, and precision laser-cut and engraved optical acrylic merchandise hand-crafted on demand with zero minimum orders.' %>">
-  <link rel="canonical" href="<%= typeof canonical !== 'undefined' && canonical ? canonical : 'https://goodyguys-custom.netlify.app' %>">
+  <link rel="canonical" href="<%= typeof canonical !== 'undefined' && canonical ? canonical : 'https://goodyguys.vercel.app' %>">
 
   <!-- Open Graph / Meta -->
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://goodyguys-custom.netlify.app/">
+  <meta property="og:url" content="<%= typeof canonical !== 'undefined' && canonical ? canonical : 'https://goodyguys.vercel.app/' %>">
   <meta property="og:title" content="<%= typeof title !== 'undefined' && title ? title : 'GOODYGUYS — Crafted for the Creators' %>">
   <meta property="og:description" content="Custom streetwear t-shirts, personalized mugs, gaming mousepads, and precision laser-cut optical acrylic keychains. No minimum orders.">
-  <meta property="og:image" content="https://goodyguys-custom.netlify.app/images/hero-streetwear-model.jpg">
+  <meta property="og:image" content="https://goodyguys.vercel.app/images/hero-streetwear-model.jpg">
 
   <!-- Twitter Meta -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="<%= typeof title !== 'undefined' && title ? title : 'GOODYGUYS — Crafted for the Creators' %>">
   <meta name="twitter:description" content="Custom streetwear t-shirts, personalized mugs, gaming mousepads, and precision laser-cut optical acrylic keychains.">
-  <meta name="twitter:image" content="https://goodyguys-custom.netlify.app/images/hero-streetwear-model.jpg">
+  <meta name="twitter:image" content="https://goodyguys.vercel.app/images/hero-streetwear-model.jpg">
 
   <!-- Preload Core Brand Fonts for Zero-FOUC and Instant Local Rendering -->
   <link rel="preload" href="/fonts/bebas-neue.woff2" as="font" type="font/woff2" crossorigin>

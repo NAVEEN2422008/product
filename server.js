@@ -11,8 +11,15 @@ const shipping = require('./shipping');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-// Fallback password changed from predictable default to secure workshop secret
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'goodyguys@admin2026';
+const IS_PROD = process.env.NODE_ENV === 'production' || !!process.env.VERCEL;
+if (IS_PROD) {
+  app.set('trust proxy', 1);
+}
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || (IS_PROD ? null : 'goodyguys@admin2026');
+const SESSION_SECRET = process.env.SESSION_SECRET || (IS_PROD ? crypto.randomBytes(32).toString('hex') : 'goodyguys-dev-session-secret-local');
+if (IS_PROD && (!process.env.ADMIN_PASSWORD || !process.env.SESSION_SECRET)) {
+  console.error('[Security Warning] ADMIN_PASSWORD or SESSION_SECRET is missing in production environment!');
+}
 
 // CWE-200: Disable X-Powered-By header
 app.disable('x-powered-by');
@@ -203,17 +210,98 @@ const saveCustomers = (data) => {
   }
 };
 
-// Cryptographic Password Hashing (Zero-dependency PBKDF2)
+// Cryptographic Password Hashing (PBKDF2-SHA256, 600,000 iterations + transparent legacy upgrade)
+const PBKDF2_ITERATIONS = 600000;
 const hashPassword = (password) => {
   const salt = crypto.randomBytes(16).toString('hex');
-  const hash = crypto.pbkdf2Sync(password, salt, 10000, 64, 'sha512').toString('hex');
-  return { salt, hash };
+  const hash = crypto.pbkdf2Sync(password, salt, PBKDF2_ITERATIONS, 32, 'sha256').toString('hex');
+  return { salt, hash, hashVersion: 'pbkdf2_sha256_600k' };
 };
 
-const verifyPassword = (password, salt, storedHash) => {
+const verifyPassword = (password, salt, storedHash, hashVersion) => {
   if (!password || !salt || !storedHash) return false;
-  const hash = crypto.pbkdf2Sync(password, salt, 10000, 64, 'sha512').toString('hex');
-  return hash === storedHash;
+  const isModern = hashVersion === 'pbkdf2_sha256_600k';
+  const derived = isModern
+    ? crypto.pbkdf2Sync(password, salt, PBKDF2_ITERATIONS, 32, 'sha256')
+    : crypto.pbkdf2Sync(password, salt, 10000, 64, 'sha512');
+  const expected = Buffer.from(storedHash, 'hex');
+  if (derived.length !== expected.length) return false;
+  return crypto.timingSafeEqual(derived, expected);
+};
+
+// Magic-byte verification for uploaded images (prevents spoofed MIME/extension)
+const isValidImageMagicBytes = (filePath) => {
+  try {
+    const fd = fs.openSync(filePath, 'r');
+    const buf = Buffer.alloc(12);
+    const bytesRead = fs.readSync(fd, buf, 0, 12, 0);
+    fs.closeSync(fd);
+    if (bytesRead < 4) return false;
+    // JPEG: FF D8 FF
+    if (buf[0] === 0xFF && buf[1] === 0xD8 && buf[2] === 0xFF) return true;
+    // PNG: 89 50 4E 47 0D 0A 1A 0A
+    if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47) return true;
+    // GIF: GIF8
+    if (buf.slice(0, 4).toString('ascii') === 'GIF8') return true;
+    // WEBP: RIFF....WEBP
+    if (bytesRead >= 12 && buf.slice(0, 4).toString('ascii') === 'RIFF' && buf.slice(8, 12).toString('ascii') === 'WEBP') return true;
+    return false;
+  } catch (_) {
+    return false;
+  }
+};
+
+// Strip executable script vectors from stored/served SVG previews
+const sanitizeSvg = (svg) => {
+  if (typeof svg !== 'string') return '';
+  return svg
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+    .replace(/<foreignObject[\s\S]*?>[\s\S]*?<\/foreignObject>/gi, '')
+    .replace(/\son\w+\s*=\s*(['"])[\s\S]*?\1/gi, '')
+    .replace(/javascript:/gi, '');
+};
+
+// Sliding-window IP rate limiter
+const rateLimitStore = new Map();
+const createRateLimiter = ({ windowMs = 10 * 60 * 1000, max = 15, message = 'Too many requests. Please wait a few minutes and try again.' } = {}) => {
+  return (req, res, next) => {
+    const ip = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.ip || '127.0.0.1';
+    const key = `${req.path}:${ip}`;
+    const now = Date.now();
+    let entry = rateLimitStore.get(key);
+    if (!entry || now > entry.resetAt) {
+      entry = { count: 1, resetAt: now + windowMs };
+      rateLimitStore.set(key, entry);
+      return next();
+    }
+    entry.count += 1;
+    if (entry.count > max) {
+      if (req.xhr || (req.headers.accept && req.headers.accept.includes('application/json'))) {
+        return res.status(429).json({ ok: false, error: message });
+      }
+      return res.status(429).send(message);
+    }
+    next();
+  };
+};
+
+// Check UTR uniqueness across existing orders
+const isUtrAlreadyUsed = async (utr) => {
+  if (!utr) return false;
+  const clean = String(utr).trim();
+  const localOrders = getOrders();
+  if (localOrders.some(o => o.upiTransactionId === clean || o.deliveryUpiTransactionId === clean)) {
+    return true;
+  }
+  if (fb.isFirebaseEnabled()) {
+    try {
+      const cloudOrders = await fb.getOrdersFromFirebase();
+      if (Array.isArray(cloudOrders) && cloudOrders.some(o => o.upiTransactionId === clean || o.deliveryUpiTransactionId === clean)) {
+        return true;
+      }
+    } catch (_) {}
+  }
+  return false;
 };
 
 // Customer Data Lookup & Persistence across Firestore + Local Storage
@@ -464,10 +552,61 @@ app.use(express.static(path.join(__dirname, 'public'), {
     }
   }
 }));
-app.use('/uploads', express.static(WRITABLE_UPLOAD_DIR));
-if (WRITABLE_UPLOAD_DIR !== BUNDLED_UPLOAD_DIR && fs.existsSync(BUNDLED_UPLOAD_DIR)) {
-  app.use('/uploads', express.static(BUNDLED_UPLOAD_DIR));
-}
+// Protected Uploads Route: only Admin, owning customer, or current session cart/lastOrder may access
+const isUploadAuthorized = async (req, filename) => {
+  if (req.session.isAdmin) return true;
+  const targetPath = '/uploads/' + filename;
+
+  const cartHas = (req.session.cart || []).some(item =>
+    item.customImagePath === targetPath ||
+    (Array.isArray(item.customImagesList) && item.customImagesList.some(img => img.path === targetPath))
+  );
+  if (cartHas) return true;
+
+  if (req.session.lastOrder) {
+    if (req.session.lastOrder.paymentProofFile === targetPath) return true;
+    const lastHas = (req.session.lastOrder.items || []).some(item =>
+      item.customImagePath === targetPath ||
+      (Array.isArray(item.customImagesList) && item.customImagesList.some(img => img.path === targetPath))
+    );
+    if (lastHas) return true;
+  }
+
+  if (req.session.customer && req.session.customer.email) {
+    const email = req.session.customer.email.toLowerCase();
+    const orders = await getCustomerOrders(email);
+    const orderHas = (orders || []).some(o =>
+      o.paymentProofFile === targetPath ||
+      (o.items || []).some(item =>
+        item.customImagePath === targetPath ||
+        (Array.isArray(item.customImagesList) && item.customImagesList.some(img => img.path === targetPath))
+      )
+    );
+    if (orderHas) return true;
+
+    const cust = await findCustomerByEmail(email);
+    const designHas = (cust?.savedDesigns || []).some(d => d.customImagePath === targetPath);
+    if (designHas) return true;
+  }
+  return false;
+};
+
+app.get('/uploads/:filename', async (req, res) => {
+  const safeName = path.basename(String(req.params.filename || ''));
+  if (!/^[a-zA-Z0-9._-]+$/.test(safeName)) {
+    return res.status(400).send('Invalid file name');
+  }
+  const allowed = await isUploadAuthorized(req, safeName);
+  if (!allowed) {
+    return res.status(403).send('Access denied');
+  }
+  const writablePath = path.join(WRITABLE_UPLOAD_DIR, safeName);
+  const bundledPath = path.join(BUNDLED_UPLOAD_DIR, safeName);
+  const resolved = fs.existsSync(writablePath) ? writablePath : (fs.existsSync(bundledPath) ? bundledPath : null);
+  if (!resolved) return res.status(404).send('File not found');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.sendFile(resolved);
+});
 
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(express.json({ limit: '10mb' }));
@@ -475,8 +614,9 @@ app.use(express.json({ limit: '10mb' }));
 // Client Session (Signed Cookie)
 app.use(cookieSession({
   name: 'session',
-  secret: process.env.SESSION_SECRET || 'goodyguys-custom-apparel-secret-key-2026',
+  secret: SESSION_SECRET,
   httpOnly: true,
+  secure: IS_PROD,
   sameSite: 'lax',
   maxAge: 7 * 24 * 60 * 60 * 1000
 }));
@@ -489,6 +629,8 @@ app.use((req, res, next) => {
   res.locals.isAdmin = !!req.session.isAdmin;
   res.locals.customer = req.session.customer || null;
   res.locals.pendingCartItem = req.session.pendingCartItem || null;
+  res.locals.siteBaseUrl = 'https://goodyguys.vercel.app';
+  res.locals.canonical = `https://goodyguys.vercel.app${req.path === '/' ? '' : req.path}`;
   next();
 });
 
@@ -517,28 +659,28 @@ app.get('/search', (req, res) => {
 app.get('/privacy', (req, res) => {
   res.render('privacy', {
     title: 'Privacy Policy & Data Protection | GOODYGUYS Studio',
-    canonical: 'https://goodyguys-custom.netlify.app/privacy'
+    canonical: 'https://goodyguys.vercel.app/privacy'
   });
 });
 
 app.get('/terms', (req, res) => {
   res.render('terms', {
     title: 'Terms of Service & Creator Guidelines | GOODYGUYS',
-    canonical: 'https://goodyguys-custom.netlify.app/terms'
+    canonical: 'https://goodyguys.vercel.app/terms'
   });
 });
 
 app.get('/refund-policy', (req, res) => {
   res.render('refund-policy', {
     title: 'Refund, Replacement & Cancellation Policy | GOODYGUYS',
-    canonical: 'https://goodyguys-custom.netlify.app/refund-policy'
+    canonical: 'https://goodyguys.vercel.app/refund-policy'
   });
 });
 
 app.get('/shipping-policy', (req, res) => {
   res.render('shipping-policy', {
-    title: 'Campus Delivery & Shipping Policy | GOODYGUYS',
-    canonical: 'https://goodyguys-custom.netlify.app/shipping-policy'
+    title: 'Shipping & Delivery Policy | GOODYGUYS',
+    canonical: 'https://goodyguys.vercel.app/shipping-policy'
   });
 });
 
@@ -613,7 +755,8 @@ app.get('/products/:id', async (req, res) => {
 });
 
 // 4. Add to Cart with Multer File Upload Support
-app.post('/cart/add', upload.fields([
+const uploadLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 30, message: 'Too many uploads. Please wait a few minutes.' });
+app.post('/cart/add', uploadLimiter, upload.fields([
   { name: 'customImage', maxCount: 1 },
   { name: 'customImageFront', maxCount: 1 },
   { name: 'customImageBack', maxCount: 1 },
@@ -645,8 +788,23 @@ app.post('/cart/add', upload.fields([
   const product = products.find(p => p.id === id);
   if (!product) return res.redirect('/products');
 
-  // Server-authoritative quantity validation (CWE-20: strictly 1 to 99)
-  const qty = Math.max(1, Math.min(99, parseInt(quantity, 10) || 1));
+  // Server-authoritative quantity validation (CWE-20: strictly integer 1 to 99)
+  const rawQtyNum = quantity === undefined || quantity === '' ? 1 : Number(quantity);
+  if (!Number.isInteger(rawQtyNum) || rawQtyNum < 1 || rawQtyNum > 99) {
+    return res.status(400).send('Invalid quantity. Must be a whole number between 1 and 99.');
+  }
+  const qty = rawQtyNum;
+
+  // Validate uploaded file magic bytes (reject spoofed non-images)
+  if (req.files) {
+    const allUploaded = Object.values(req.files).flat();
+    for (const f of allUploaded) {
+      if (!isValidImageMagicBytes(f.path)) {
+        for (const rm of allUploaded) { try { fs.unlinkSync(rm.path); } catch (_) {} }
+        return res.status(400).send('Invalid image file content. Only real JPG, PNG, WEBP, and GIF images are allowed.');
+      }
+    }
+  }
 
   // Server-authoritative unit price calculation (CWE-602)
   let unitPrice = product.price;
@@ -745,7 +903,7 @@ app.post('/cart/add', upload.fields([
       productName: product.name,
       filename: cleanDxfFilename,
       dxfContent,
-      svgPreview: typeof svgPreview === 'string' ? svgPreview : '',
+      svgPreview: sanitizeSvg(svgPreview),
       specs: keychainSpecs,
       createdAt: new Date().toISOString()
     }).catch(e => console.warn('[saveVectorDesign error]:', e.message));
@@ -793,176 +951,22 @@ app.post('/cart/add', upload.fields([
   res.redirect('/cart');
 });
 
-// 7b. Save Custom Keychain Design Directly to Customer Account (Without Leaving Product Page)
-app.post('/account/save-design', async (req, res) => {
-  const {
-    productId,
-    customText,
-    fontStyle,
-    shape,
-    size,
-    dxfContent,
-    svgPreview,
-    dxfFilename,
-    keychainSpecsJson
-  } = req.body || {};
-
-  const id = parseInt(productId, 10);
-  const products = getProducts();
-  const product = products.find(p => p.id === id);
-  if (!product) return res.status(404).json({ ok: false, error: 'Product not found' });
-
-  if (!dxfContent || typeof dxfContent !== 'string' || dxfContent.length < 20 || dxfContent.length > 2 * 1024 * 1024) {
-    return res.status(400).json({ ok: false, error: 'Design vector data is missing or invalid.' });
-  }
-
-  const designId = 'dsn_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const cleanDxfFilename = (dxfFilename || 'custom_keychain.dxf').replace(/[^a-zA-Z0-9_.-]/g, '_');
-  let keychainSpecs = null;
-  try {
-    keychainSpecs = keychainSpecsJson ? JSON.parse(keychainSpecsJson) : null;
-  } catch (_) {
-    keychainSpecs = null;
-  }
-
-  await saveVectorDesign({
-    id: designId,
-    productId: id,
-    productName: product.name,
-    filename: cleanDxfFilename,
-    dxfContent,
-    svgPreview: typeof svgPreview === 'string' ? svgPreview : '',
-    specs: keychainSpecs,
-    createdAt: new Date().toISOString()
-  });
-
-  const designItem = {
-    id: 'saved_' + Date.now().toString(36),
-    productId: id,
-    productName: product.name,
-    unitPrice: product.price,
-    quantity: 1,
-    customText: (customText || '').trim(),
-    fontStyle: fontStyle || '',
-    size: size || '',
-    shape: shape || '',
-    designId,
-    dxfFilename: cleanDxfFilename,
-    keychainSpecs,
-    addedAt: new Date().toISOString()
-  };
-
-  if (!req.session.customer) {
-    req.session.pendingSavedDesign = designItem;
-    req.session.authNotice = '🎨 Your custom keychain design is preserved! Sign in or create an account to save it to your profile.';
-    return res.json({ ok: false, requiresAuth: true, redirectUrl: '/login?redirect=account&reason=save-design' });
-  }
-
-  await saveCustomerDesign(req.session.customer.email, designItem);
-  return res.json({ ok: true, designId, message: 'Saved to your account!' });
-});
-
-// 7c. Serve Vector SVG Preview Thumbnail Safely
-app.get('/designs/:designId/preview.svg', async (req, res) => {
-  const design = await getVectorDesign(String(req.params.designId || '').replace(/[^a-zA-Z0-9_-]/g, ''));
-  if (!design || !design.svgPreview) return res.status(404).send('Not found');
-  res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=86400');
-  res.send(design.svgPreview);
-});
-
 // 5. Update Cart Quantity
 app.post('/cart/update', (req, res) => {
   const { index, quantity } = req.body || {};
   const idx = parseInt(index, 10);
   if (req.session.cart && req.session.cart[idx]) {
-    // Validate quantity boundaries
-    const qty = Math.max(0, Math.min(99, parseInt(quantity, 10) || 0));
-    if (qty <= 0) {
+    const rawQty = Number(quantity);
+    if (!Number.isInteger(rawQty) || rawQty < 0 || rawQty > 99) {
+      return res.redirect('/cart');
+    }
+    if (rawQty === 0) {
       req.session.cart.splice(idx, 1);
     } else {
-      req.session.cart[idx].quantity = qty;
+      req.session.cart[idx].quantity = rawQty;
     }
   }
   res.redirect('/cart');
-});
-
-// 7b. Save Custom Keychain Design Directly to Customer Account (Without Leaving Product Page)
-app.post('/account/save-design', async (req, res) => {
-  const {
-    productId,
-    customText,
-    fontStyle,
-    shape,
-    size,
-    dxfContent,
-    svgPreview,
-    dxfFilename,
-    keychainSpecsJson
-  } = req.body || {};
-
-  const id = parseInt(productId, 10);
-  const products = getProducts();
-  const product = products.find(p => p.id === id);
-  if (!product) return res.status(404).json({ ok: false, error: 'Product not found' });
-
-  if (!dxfContent || typeof dxfContent !== 'string' || dxfContent.length < 20 || dxfContent.length > 2 * 1024 * 1024) {
-    return res.status(400).json({ ok: false, error: 'Design vector data is missing or invalid.' });
-  }
-
-  const designId = 'dsn_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const cleanDxfFilename = (dxfFilename || 'custom_keychain.dxf').replace(/[^a-zA-Z0-9_.-]/g, '_');
-  let keychainSpecs = null;
-  try {
-    keychainSpecs = keychainSpecsJson ? JSON.parse(keychainSpecsJson) : null;
-  } catch (_) {
-    keychainSpecs = null;
-  }
-
-  await saveVectorDesign({
-    id: designId,
-    productId: id,
-    productName: product.name,
-    filename: cleanDxfFilename,
-    dxfContent,
-    svgPreview: typeof svgPreview === 'string' ? svgPreview : '',
-    specs: keychainSpecs,
-    createdAt: new Date().toISOString()
-  });
-
-  const designItem = {
-    id: 'saved_' + Date.now().toString(36),
-    productId: id,
-    productName: product.name,
-    unitPrice: product.price,
-    quantity: 1,
-    customText: (customText || '').trim(),
-    fontStyle: fontStyle || '',
-    size: size || '',
-    shape: shape || '',
-    designId,
-    dxfFilename: cleanDxfFilename,
-    keychainSpecs,
-    addedAt: new Date().toISOString()
-  };
-
-  if (!req.session.customer) {
-    req.session.pendingSavedDesign = designItem;
-    req.session.authNotice = '🎨 Your custom keychain design is preserved! Sign in or create an account to save it to your profile.';
-    return res.json({ ok: false, requiresAuth: true, redirectUrl: '/login?redirect=account&reason=save-design' });
-  }
-
-  await saveCustomerDesign(req.session.customer.email, designItem);
-  return res.json({ ok: true, designId, message: 'Saved to your account!' });
-});
-
-// 7c. Serve Vector SVG Preview Thumbnail Safely
-app.get('/designs/:designId/preview.svg', async (req, res) => {
-  const design = await getVectorDesign(String(req.params.designId || '').replace(/[^a-zA-Z0-9_-]/g, ''));
-  if (!design || !design.svgPreview) return res.status(404).send('Not found');
-  res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=86400');
-  res.send(design.svgPreview);
 });
 
 // 6. Remove From Cart
@@ -973,84 +977,6 @@ app.post('/cart/remove', (req, res) => {
     req.session.cart.splice(idx, 1);
   }
   res.redirect('/cart');
-});
-
-// 7b. Save Custom Keychain Design Directly to Customer Account (Without Leaving Product Page)
-app.post('/account/save-design', async (req, res) => {
-  const {
-    productId,
-    customText,
-    fontStyle,
-    shape,
-    size,
-    dxfContent,
-    svgPreview,
-    dxfFilename,
-    keychainSpecsJson
-  } = req.body || {};
-
-  const id = parseInt(productId, 10);
-  const products = getProducts();
-  const product = products.find(p => p.id === id);
-  if (!product) return res.status(404).json({ ok: false, error: 'Product not found' });
-
-  if (!dxfContent || typeof dxfContent !== 'string' || dxfContent.length < 20 || dxfContent.length > 2 * 1024 * 1024) {
-    return res.status(400).json({ ok: false, error: 'Design vector data is missing or invalid.' });
-  }
-
-  const designId = 'dsn_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const cleanDxfFilename = (dxfFilename || 'custom_keychain.dxf').replace(/[^a-zA-Z0-9_.-]/g, '_');
-  let keychainSpecs = null;
-  try {
-    keychainSpecs = keychainSpecsJson ? JSON.parse(keychainSpecsJson) : null;
-  } catch (_) {
-    keychainSpecs = null;
-  }
-
-  await saveVectorDesign({
-    id: designId,
-    productId: id,
-    productName: product.name,
-    filename: cleanDxfFilename,
-    dxfContent,
-    svgPreview: typeof svgPreview === 'string' ? svgPreview : '',
-    specs: keychainSpecs,
-    createdAt: new Date().toISOString()
-  });
-
-  const designItem = {
-    id: 'saved_' + Date.now().toString(36),
-    productId: id,
-    productName: product.name,
-    unitPrice: product.price,
-    quantity: 1,
-    customText: (customText || '').trim(),
-    fontStyle: fontStyle || '',
-    size: size || '',
-    shape: shape || '',
-    designId,
-    dxfFilename: cleanDxfFilename,
-    keychainSpecs,
-    addedAt: new Date().toISOString()
-  };
-
-  if (!req.session.customer) {
-    req.session.pendingSavedDesign = designItem;
-    req.session.authNotice = '🎨 Your custom keychain design is preserved! Sign in or create an account to save it to your profile.';
-    return res.json({ ok: false, requiresAuth: true, redirectUrl: '/login?redirect=account&reason=save-design' });
-  }
-
-  await saveCustomerDesign(req.session.customer.email, designItem);
-  return res.json({ ok: true, designId, message: 'Saved to your account!' });
-});
-
-// 7c. Serve Vector SVG Preview Thumbnail Safely
-app.get('/designs/:designId/preview.svg', async (req, res) => {
-  const design = await getVectorDesign(String(req.params.designId || '').replace(/[^a-zA-Z0-9_-]/g, ''));
-  if (!design || !design.svgPreview) return res.status(404).send('Not found');
-  res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=86400');
-  res.send(design.svgPreview);
 });
 
 // 7. Cart Page
@@ -1113,7 +1039,8 @@ app.get('/api/shipping/india-post', (req, res) => {
 });
 
 // 9. Place Order with Server-Side Validation (CWE-20) & Cloud Firestore Persistence
-app.post('/checkout', upload.single('paymentProof'), async (req, res) => {
+const checkoutLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 12, message: 'Too many checkout attempts. Please wait a few minutes.' });
+app.post('/checkout', checkoutLimiter, upload.single('paymentProof'), async (req, res) => {
   const cart = req.session.cart || [];
   if (cart.length === 0) {
     return res.redirect('/cart');
@@ -1162,8 +1089,18 @@ app.post('/checkout', upload.single('paymentProof'), async (req, res) => {
     return res.redirect('/checkout?error=' + encodeURIComponent('Please enter a valid 6-digit Indian PIN code (starting with 1–8).'));
   }
 
-  if (isUpi && (!cleanUpiId || cleanUpiId.length < 6)) {
-    return res.redirect('/checkout?error=' + encodeURIComponent('Please enter your 12-digit UPI Transaction / UTR ID for verification.'));
+  if (req.file && !isValidImageMagicBytes(req.file.path)) {
+    try { fs.unlinkSync(req.file.path); } catch (_) {}
+    return res.redirect('/checkout?error=' + encodeURIComponent('Invalid payment screenshot file. Please upload a valid JPG, PNG, WEBP, or GIF image.'));
+  }
+
+  if (isUpi) {
+    if (!/^\d{12}$/.test(cleanUpiId)) {
+      return res.redirect('/checkout?error=' + encodeURIComponent('Please enter a valid 12-digit numeric UPI Transaction / UTR ID.'));
+    }
+    if (await isUtrAlreadyUsed(cleanUpiId)) {
+      return res.redirect('/checkout?error=' + encodeURIComponent('This 12-digit UPI UTR ID has already been used on another order. Please check your payment receipt.'));
+    }
   }
 
   const products = getProducts();
@@ -1339,6 +1276,14 @@ app.get('/orders/:id/receipt', async (req, res) => {
     return res.redirect('/account');
   }
 
+  // IDOR Protection: Only Admin, matching session guest order, or owning logged-in customer may view receipt
+  const isOwnerGuest = req.session.lastOrder && req.session.lastOrder.id === orderId;
+  const isOwnerCustomer = req.session.customer && order.customer && order.customer.email &&
+    order.customer.email.toLowerCase() === req.session.customer.email.toLowerCase();
+  if (!req.session.isAdmin && !isOwnerGuest && !isOwnerCustomer) {
+    return res.status(403).send('Access denied: you do not have permission to view this receipt.');
+  }
+
   res.render('receipt', {
     title: `Retail Order Receipt #${order.id} | GOODYGUYS`,
     order
@@ -1368,7 +1313,8 @@ app.get('/suggest', async (req, res) => {
 });
 
 // 12. Submit New Suggestion
-app.post('/suggest', async (req, res) => {
+const suggestLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 6, message: 'Too many idea submissions. Please wait a bit before submitting another.' });
+app.post('/suggest', suggestLimiter, async (req, res) => {
   const { title, category, description, name, contact } = req.body || {};
   if (title && description && name) {
     const suggestions = getSuggestions();
@@ -1448,7 +1394,8 @@ app.get('/signup', (req, res) => {
 });
 
 // 3. Process Customer Sign In
-app.post('/login', async (req, res) => {
+const authLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 12, message: 'Too many login/signup attempts. Please wait 10 minutes.' });
+app.post('/login', authLimiter, async (req, res) => {
   const { email, password, redirect } = req.body || {};
   const cleanEmail = (email || '').toLowerCase().trim();
   const cleanPassword = password || '';
@@ -1460,8 +1407,17 @@ app.post('/login', async (req, res) => {
 
   try {
     const customer = await findCustomerByEmail(cleanEmail);
-    if (!customer || !verifyPassword(cleanPassword, customer.salt, customer.passwordHash)) {
+    if (!customer || !verifyPassword(cleanPassword, customer.salt, customer.passwordHash, customer.hashVersion)) {
       return res.redirect(`/login?error=${encodeURIComponent('Incorrect email or password. Please try again.')}&redirect=${encodeURIComponent(targetRedirect)}`);
+    }
+
+    // Transparently upgrade legacy 10k-iteration hashes to 600,000-iteration PBKDF2-SHA256
+    if (customer.hashVersion !== 'pbkdf2_sha256_600k') {
+      const upgraded = hashPassword(cleanPassword);
+      customer.salt = upgraded.salt;
+      customer.passwordHash = upgraded.hash;
+      customer.hashVersion = upgraded.hashVersion;
+      saveCustomer(customer).catch(() => {});
     }
 
     // Set authenticated customer session
@@ -1496,7 +1452,7 @@ app.post('/login', async (req, res) => {
 });
 
 // 4. Process Customer Sign Up
-app.post('/signup', async (req, res) => {
+app.post('/signup', authLimiter, async (req, res) => {
   const { name, email, phone, password, redirect } = req.body || {};
   const cleanName = (name || '').trim();
   const cleanEmail = (email || '').toLowerCase().trim();
@@ -1527,7 +1483,7 @@ app.post('/signup', async (req, res) => {
       return res.redirect(`/login?error=${encodeURIComponent('An account with this email already exists. Please sign in.')}&redirect=${encodeURIComponent(targetRedirect)}`);
     }
 
-    const { salt, hash } = hashPassword(cleanPassword);
+    const { salt, hash, hashVersion } = hashPassword(cleanPassword);
     const newCustomer = {
       id: 'CUST_' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase(),
       name: cleanName,
@@ -1535,6 +1491,7 @@ app.post('/signup', async (req, res) => {
       phone: cleanPhone,
       salt,
       passwordHash: hash,
+      hashVersion,
       createdAt: new Date().toISOString(),
       savedDesigns: []
     };
@@ -1574,7 +1531,7 @@ app.post('/signup', async (req, res) => {
 
 // 5. Customer Sign Out
 app.get('/logout', (req, res) => {
-  delete req.session.customer;
+  req.session = null;
   res.redirect('/');
 });
 
@@ -1613,8 +1570,11 @@ app.post('/account/orders/:id/pay-delivery', async (req, res) => {
   if (!req.session.customer) return res.redirect('/login?redirect=account');
   const orderId = String(req.params.id || '').trim();
   const cleanUtr = String(req.body?.deliveryUpiTransactionId || '').trim();
-  if (!cleanUtr || cleanUtr.length < 6) {
-    return res.redirect('/account?error=' + encodeURIComponent('Please enter a valid 12-digit UPI UTR ID for the India Post delivery charge.'));
+  if (!/^\d{12}$/.test(cleanUtr)) {
+    return res.redirect('/account?error=' + encodeURIComponent('Please enter a valid 12-digit numeric UPI UTR ID for the India Post delivery charge.'));
+  }
+  if (await isUtrAlreadyUsed(cleanUtr)) {
+    return res.redirect('/account?error=' + encodeURIComponent('This 12-digit UPI UTR ID has already been used on another order.'));
   }
 
   const allOrders = getOrders();
@@ -1704,7 +1664,8 @@ app.post('/account/reorder', async (req, res) => {
 });
 
 // 7b. Save Custom Keychain Design Directly to Customer Account (Without Leaving Product Page)
-app.post('/account/save-design', async (req, res) => {
+const saveDesignLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, max: 20, message: 'Too many design saves. Please wait a few minutes.' });
+app.post('/account/save-design', saveDesignLimiter, async (req, res) => {
   const {
     productId,
     customText,
@@ -1741,7 +1702,7 @@ app.post('/account/save-design', async (req, res) => {
     productName: product.name,
     filename: cleanDxfFilename,
     dxfContent,
-    svgPreview: typeof svgPreview === 'string' ? svgPreview : '',
+    svgPreview: sanitizeSvg(svgPreview),
     specs: keychainSpecs,
     createdAt: new Date().toISOString()
   });
@@ -1772,13 +1733,15 @@ app.post('/account/save-design', async (req, res) => {
   return res.json({ ok: true, designId, message: 'Saved to your account!' });
 });
 
-// 7c. Serve Vector SVG Preview Thumbnail Safely
+// 7c. Serve Vector SVG Preview Thumbnail Safely (Sandboxed)
 app.get('/designs/:designId/preview.svg', async (req, res) => {
   const design = await getVectorDesign(String(req.params.designId || '').replace(/[^a-zA-Z0-9_-]/g, ''));
   if (!design || !design.svgPreview) return res.status(404).send('Not found');
   res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+  res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Cache-Control', 'public, max-age=86400');
-  res.send(design.svgPreview);
+  res.send(sanitizeSvg(design.svgPreview));
 });
 
 // 8. Download Customer Data Archive (ClassifiedLearn Checklist Item #5)
@@ -1935,7 +1898,7 @@ app.post('/admin/login', (req, res) => {
   }
 
   const { password } = req.body || {};
-  if (password && password === ADMIN_PASSWORD) {
+  if (ADMIN_PASSWORD && password && password === ADMIN_PASSWORD) {
     loginAttempts.delete(ip);
     req.session.isAdmin = true;
     req.session.adminExpiresAt = Date.now() + 2 * 60 * 60 * 1000;
@@ -1952,8 +1915,7 @@ app.post('/admin/login', (req, res) => {
 });
 
 app.get('/admin/logout', (req, res) => {
-  req.session.isAdmin = false;
-  delete req.session.adminExpiresAt;
+  req.session = null;
   res.redirect('/admin/login');
 });
 
