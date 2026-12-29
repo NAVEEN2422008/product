@@ -135,18 +135,14 @@
             <span>₹<%= subtotal.toLocaleString() %></span>
           </div>
           <div class="summary-row">
-            <span>Standard Shipping</span>
-            <span><%= subtotal >= 499 ? 'FREE' : '₹49' %></span>
+            <span>Delivery</span>
+            <span>+ Delivery (calculated at checkout)</span>
           </div>
           <div class="summary-row summary-total">
-            <span>Total Payable</span>
-            <span class="total-amount">₹<%= (subtotal + (subtotal >= 499 ? 0 : 49)).toLocaleString() %></span>
+            <span>Subtotal Payable</span>
+            <span class="total-amount">₹<%= subtotal.toLocaleString() %> + Delivery</span>
           </div>
-          <% if (subtotal < 499) { %>
-            <p class="free-shipping-msg">Add ₹<%= (499 - subtotal).toLocaleString() %> more to unlock <strong>FREE Shipping</strong> (or use coupon <strong>SATHYABAMA</strong> at checkout for free campus delivery)!</p>
-          <% } else { %>
-            <p class="free-shipping-msg success">🎉 You unlocked FREE Delivery!</p>
-          <% } %>
+          <p class="free-shipping-msg">Delivery charge is calculated at checkout based on your PIN code &amp; selected option (India Post, Speed Post, or Porter). Use coupon <strong>SATHYABAMA</strong> at checkout for free Sathyabama campus delivery.</p>
           <a href="/checkout" class="btn-cart-checkout">Proceed to Checkout &rarr;</a>
           <a href="/products" class="btn-cart-continue">&larr; Continue Shopping</a>
         </div>
