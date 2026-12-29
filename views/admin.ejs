@@ -218,7 +218,7 @@
                       </div>
                       <div style="font-size: 0.8rem; color: #cbd5e1; line-height: 1.45;">
                         <% if (order.deliveryEstimatedTime) { %>ETA: <strong><%= order.deliveryEstimatedTime %></strong><br><% } %>
-                        <% if (order.deliveryZone) { %>Zone: <strong><%= order.deliveryZone %></strong> (<%= order.deliveryWeightSlab || 'Up to 500 g' %>)<br><% } %>
+                        <% if (order.deliveryZone) { %>Zone: <strong><%= order.deliveryZone %></strong> (<%= order.deliveryWeightSlab || 'Up to 500 g' %><% if (order.deliveryWeightGrams) { %> • ~<%= order.deliveryWeightGrams %> g<% } %>)<br><% } %>
                         Delivery Fee: <strong>₹<%= (order.deliveryFee || order.shipping || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }) %></strong><br>
                         Status: <strong style="color: <%= order.deliveryPaid ? '#4ade80' : '#fbbf24' %>;"><%= order.deliveryPaid ? '✓ Delivery Paid' : (order.deliveryPaymentStatus || 'Pending') %></strong>
                         <% if (order.deliveryUpiTransactionId) { %><br>Delivery UTR: <code><%= order.deliveryUpiTransactionId %></code><% } %>
@@ -312,6 +312,10 @@
                 <input type="number" name="originalPrice" placeholder="e.g. 399" class="form-input">
               </div>
               <div class="form-group">
+                <label>Weight (grams)</label>
+                <input type="number" name="weightGrams" min="1" placeholder="e.g. 300" class="form-input">
+              </div>
+              <div class="form-group">
                 <label>Badge Label (Optional)</label>
                 <input type="text" name="badge" placeholder="e.g. New Drop, Hot" class="form-input">
               </div>
@@ -369,6 +373,10 @@
                     <div>
                       <label>MRP (₹):</label>
                       <input type="number" name="originalPrice" value="<%= prod.originalPrice %>" class="form-input form-input-compact">
+                    </div>
+                    <div>
+                      <label>Weight (g):</label>
+                      <input type="number" name="weightGrams" min="1" value="<%= prod.weightGrams || 150 %>" class="form-input form-input-compact">
                     </div>
                     <div>
                       <label>Badge:</label>

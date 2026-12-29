@@ -65,28 +65,29 @@ function classifyZone(pincode) {
 
 function getItemUnitWeightGrams(product) {
   if (!product) return 150;
+  if (Number(product.weightGrams) > 0) return Number(product.weightGrams);
   const cat = String(product.category || '').toLowerCase();
   const type = String(product.customizerType || '').toLowerCase();
-  if (cat.includes('keychain') || type.includes('keychain') || type === 'acrylic-cut') return 60;
-  if (cat.includes('mug') || type === 'mug') return 420;
-  if (cat.includes('t-shirt') || type === 'tshirt') return 260;
-  if (cat.includes('mousepad') || type === 'mousepad') return 220;
-  if (type.includes('lamp')) return 450;
-  if (type === 'desk-plaque') return 500;
+  if (cat.includes('keychain') || type.includes('keychain') || type === 'acrylic-cut') return 10;
+  if (cat.includes('mug') || type === 'mug') return 280;
+  if (cat.includes('t-shirt') || type === 'tshirt') return 300;
+  if (cat.includes('mousepad') || type === 'mousepad') return 70;
+  if (type.includes('lamp')) return 350;
+  if (type === 'desk-plaque') return 400;
   return 200;
 }
 
 function estimateCartWeightGrams(cartItems, products = []) {
-  if (!Array.isArray(cartItems) || cartItems.length === 0) return 150;
+  if (!Array.isArray(cartItems) || cartItems.length === 0) return 50;
   let total = 0;
   for (const item of cartItems) {
     const product = item.product || products.find(p => p.id === item.productId);
     const qty = Math.max(1, parseInt(item.quantity, 10) || 1);
     total += getItemUnitWeightGrams(product) * qty;
   }
-  // Add lightweight packaging allowance (bubble wrap + box/mailer)
-  total += 60;
-  return Math.min(MAX_WEIGHT_GRAMS, Math.max(100, total));
+  // Light packaging allowance (bubble wrap + mailer/box)
+  total += total <= 100 ? 20 : 40;
+  return Math.min(MAX_WEIGHT_GRAMS, Math.max(20, total));
 }
 
 function calculateIndiaPostShipping(pincode, weightGrams = 250) {

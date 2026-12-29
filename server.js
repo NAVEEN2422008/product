@@ -2058,13 +2058,17 @@ app.post('/admin/products/toggle', requireAdmin, async (req, res) => {
 
 // Admin: Edit Existing Product
 app.post('/admin/products/edit', requireAdmin, async (req, res) => {
-  const { productId, name, price, originalPrice, description, badge, category } = req.body || {};
+  const { productId, name, price, originalPrice, weightGrams, description, badge, category } = req.body || {};
   const allProducts = getProducts();
   const prod = allProducts.find(p => p.id === parseInt(productId, 10));
   if (prod) {
     if (name) prod.name = name;
     if (price) prod.price = parseInt(price, 10);
     if (originalPrice) prod.originalPrice = parseInt(originalPrice, 10);
+    if (weightGrams !== undefined && weightGrams !== '') {
+      const w = parseInt(weightGrams, 10);
+      if (w > 0) prod.weightGrams = w;
+    }
     if (description) prod.description = description;
     if (badge !== undefined) prod.badge = badge;
     if (category) prod.category = category;
@@ -2076,14 +2080,16 @@ app.post('/admin/products/edit', requireAdmin, async (req, res) => {
 
 // Admin: Add New Product
 app.post('/admin/products/add', requireAdmin, async (req, res) => {
-  const { name, category, price, originalPrice, description, badge, customizerType, image } = req.body || {};
+  const { name, category, price, originalPrice, weightGrams, description, badge, customizerType, image } = req.body || {};
   const allProducts = getProducts();
   const newId = allProducts.length > 0 ? Math.max(...allProducts.map(p => p.id)) + 1 : 1;
+  const parsedWeight = parseInt(weightGrams, 10);
   const newProduct = {
     id: newId,
     name: name || 'New Custom Product',
     category: category || 'custom',
     customizerType: customizerType || 'image-keychain',
+    weightGrams: parsedWeight > 0 ? parsedWeight : 150,
     description: description || 'Custom handcrafted merchandise by GOODYGUYS studio.',
     price: parseInt(price, 10) || 150,
     originalPrice: parseInt(originalPrice, 10) || (parseInt(price, 10) || 150) * 1.5,

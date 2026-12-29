@@ -161,7 +161,7 @@
             <!-- Live India Post / Speed Post Tariff Breakdown Box -->
             <div id="indiaPostBreakdownBox" style="margin-top: 12px; padding: 14px; border-radius: 10px; background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.25); font-size: 0.84rem; color: #e2e8f0; line-height: 1.55;">
               <div style="display: flex; justify-content: space-between;"><span>Selected Service:</span> <strong id="ipServiceLabel">India Post Parcel (Retail)</strong></div>
-              <div style="display: flex; justify-content: space-between;"><span>Detected Zone &amp; Weight Slab:</span> <strong id="ipZoneSlab">—</strong></div>
+              <div style="display: flex; justify-content: space-between;"><span>Delivery Zone:</span> <strong id="ipZoneSlab">—</strong></div>
               <div style="display: flex; justify-content: space-between;"><span>Shipping Base Rate:</span> <strong id="ipBaseRate">—</strong></div>
               <div style="display: flex; justify-content: space-between;"><span>GST on Shipping (18%):</span> <strong id="ipGstRate">—</strong></div>
               <div style="display: flex; justify-content: space-between; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 6px; margin-top: 6px;"><span>Total Shipping Fee:</span> <strong id="ipTotalFee" style="color: #4ade80;">—</strong></div>
@@ -555,7 +555,7 @@
 
     if (method === 'speed_post_24' || method === 'speed_post_48') {
       const cfg = SPEED_TB_RATES[method];
-      if (w > 500) return { valid: false, unavailable: true, error: `${cfg.label} is only available up to 500 g (your cart is ~${w} g).` };
+      if (w > 500) return { valid: false, unavailable: true, error: `${cfg.label} is not available for bulk/heavy parcels. Please choose Standard Speed Post Parcel or India Post.` };
       const slab = cfg.slabs.find(s => w <= s.maxGrams);
       const tier = zoneKey === 'local' ? 'local' : zoneKey === 'withinState' ? 'upTo200' : 'midRange';
       const baseRate = slab[tier];
@@ -735,7 +735,7 @@
       }
 
       document.getElementById('ipServiceLabel').textContent = quote.methodLabel;
-      document.getElementById('ipZoneSlab').textContent = `${quote.zoneLabel} — ${quote.slabLabel}`;
+      document.getElementById('ipZoneSlab').textContent = quote.zoneLabel;
       document.getElementById('ipBaseRate').textContent = `₹${quote.baseRate}`;
       document.getElementById('ipGstRate').textContent = `₹${quote.gst.toFixed(2)}`;
       document.getElementById('ipTotalFee').textContent = `₹${quote.totalFee.toFixed(2)}`;
