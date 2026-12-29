@@ -104,6 +104,17 @@ const updateOrderStatusInFirebase = async (orderId, status) => {
   }
 };
 
+const updateOrderFieldsInFirebase = async (orderId, fields) => {
+  if (!isFirebaseEnabled() || !orderId || !fields) return false;
+  try {
+    await db.collection('orders').doc(orderId).update(fields);
+    return true;
+  } catch (err) {
+    console.warn('[Firebase updateOrderFields Warning]:', err.message);
+    return false;
+  }
+};
+
 const verifyPaymentInFirebase = async (orderId) => {
   if (!isFirebaseEnabled()) return false;
   try {
@@ -358,6 +369,7 @@ module.exports = {
   getOrdersFromFirebase,
   saveOrderToFirebase,
   updateOrderStatusInFirebase,
+  updateOrderFieldsInFirebase,
   verifyPaymentInFirebase,
   getSuggestionsFromFirebase,
   saveSuggestionToFirebase,

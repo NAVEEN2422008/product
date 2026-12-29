@@ -191,10 +191,44 @@
                 <% }); %>
               </div>
 
+              <!-- Porter / Pay Delivery Later Action -->
+              <% if (order.deliveryMethod === 'porter' && !order.deliveryPaid) { %>
+                <% const ipEst = (order.indiaPostEstimate && order.indiaPostEstimate.totalFee) ? order.indiaPostEstimate.totalFee : 33.04; %>
+                <% const ipUpiUrl = 'upi://pay?pa=' + encodeURIComponent(typeof storeUpiId !== 'undefined' ? storeUpiId : 'bbsanjay6@okaxis') + '&pn=GOODYGUYS&am=' + ipEst + '&cu=INR&tn=Delivery_' + order.id; %>
+                <div style="margin-top: 14px; padding: 14px; border-radius: 12px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.35);">
+                  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <div style="font-size: 0.84rem; color: #fef3c7;">
+                      <strong>🚚 Delivery Pending (Porter — Pay Later)</strong><br>
+                      Contact WhatsApp <strong>90369 69700</strong> to fix Porter timing, OR switch to <strong>India Post</strong> and pay delivery online now:
+                    </div>
+                    <strong style="color: #4ade80; font-size: 0.92rem;">India Post: ₹<%= ipEst.toFixed(2) %></strong>
+                  </div>
+                  <details style="margin-top: 10px;">
+                    <summary style="cursor: pointer; color: #60a5fa; font-size: 0.84rem; font-weight: 700;">📮 Switch to India Post &amp; Pay Delivery Fee (₹<%= ipEst.toFixed(2) %>)</summary>
+                    <form method="POST" action="/account/orders/<%= order.id %>/pay-delivery" style="margin-top: 12px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center;">
+                      <img src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=<%= encodeURIComponent(ipUpiUrl) %>" alt="India Post Delivery UPI QR" style="width: 110px; height: 110px; border-radius: 8px; background: #fff; padding: 4px;">
+                      <div style="flex: 1; min-width: 220px;">
+                        <p style="font-size: 0.78rem; color: #cbd5e1; margin: 0 0 8px;">
+                          Scan &amp; pay <strong>₹<%= ipEst.toFixed(2) %></strong> (incl. 18% GST) to <code><%= typeof storeUpiId !== 'undefined' ? storeUpiId : 'bbsanjay6@okaxis' %></code>, then enter your 12-digit UTR below:
+                        </p>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                          <input type="text" name="deliveryUpiTransactionId" required inputmode="numeric" pattern="[0-9]{12}" maxlength="16" placeholder="12-digit UTR Number" style="flex: 1; min-width: 160px; padding: 8px 10px; border-radius: 7px; border: 1px solid #334155; background: #0c0d10; color: #fff;">
+                          <button type="submit" style="padding: 8px 14px; border-radius: 7px; border: none; background: #16a34a; color: #fff; font-weight: 700; cursor: pointer;">Confirm Delivery Payment</button>
+                        </div>
+                      </div>
+                    </form>
+                  </details>
+                </div>
+              <% } %>
+
               <!-- Order Footer Tracking / Notes -->
               <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.05); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.8rem; color: #777777;">
                 <div>
                   Payment: <strong style="color: #cccccc;"><%= order.paymentMethod %></strong>
+                  <% if (order.deliveryMethod) { %>
+                    &bull; Delivery: <strong style="color: <%= order.deliveryMethod === 'porter' ? '#fbbf24' : '#60a5fa' %>;"><%= order.deliveryMethod === 'porter' ? 'Porter' : 'India Post' %></strong>
+                    (<span style="color: <%= order.deliveryPaid ? '#4ade80' : '#fbbf24' %>;"><%= order.deliveryPaid ? 'Paid' : 'Pending' %></span>)
+                  <% } %>
                   <% if (order.upiTransactionId) { %>
                     &bull; UTR: <span style="font-family: monospace; color: #aaaaaa;"><%= order.upiTransactionId %></span>
                   <% } %>

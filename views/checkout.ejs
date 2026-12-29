@@ -63,43 +63,86 @@
             </div>
           </div>
 
-          <!-- 2. Shipping Address -->
+          <!-- 2. Shipping Address & Delivery Method -->
           <div class="checkout-section">
-            <h2>2. Delivery Address</h2>
+            <h2>2. Delivery Address &amp; Shipping Option</h2>
 
-            <!-- Campus Exclusive Service Notice -->
-            <div class="campus-delivery-banner">
-              <span class="campus-banner-icon">📍</span>
+            <!-- Origin Notice -->
+            <div class="campus-delivery-banner" style="background: rgba(59, 130, 246, 0.08); border-color: rgba(59, 130, 246, 0.3);">
+              <span class="campus-banner-icon">📮</span>
               <div class="campus-banner-text">
-                <strong>Exclusive Campus Service Zone: Sathyabama College, Chennai</strong>
-                <p>We currently operate and deliver <strong>exclusively inside Sathyabama Institute of Science and Technology Campus (Jeppiaar Nagar, Rajiv Gandhi Salai OMR, Chennai - 600119)</strong>. Please provide your hostel, department, lab, or staff quarters address.</p>
+                <strong>Dispatching from Hasthinapuram, Chromepet, Chennai – 600064</strong>
+                <p>Orders are shipped across India via <strong>India Post Parcel (Retail)</strong> from our nearest post office (<strong>600064</strong>, Tamil Nadu), or via <strong>Porter</strong> (arrange timing &amp; fare directly with seller). Sathyabama campus orders (600119) get FREE delivery with coupon <strong>SATHYABAMA</strong>.</p>
               </div>
             </div>
 
             <div class="form-group">
-              <label for="address">Campus Block, Hostel Name &amp; Room No. / Dept <span class="req-star">*</span></label>
-              <textarea id="address" name="address" class="form-input" rows="2" required autocomplete="street-address" placeholder="e.g. Room 214, Mother Teresa Hostel (or Mech Dept / Block 5 / Staff Quarters), Sathyabama Campus, OMR, Chennai" oninput="validateDeliveryLocation()"></textarea>
+              <label for="address">Full Delivery Address (House/Hostel, Street, Landmark) <span class="req-star">*</span></label>
+              <textarea id="address" name="address" class="form-input" rows="2" required autocomplete="street-address" placeholder="e.g. No. 12, Anna Street, Chromepet / Room 214, Mother Teresa Hostel, Sathyabama Campus" oninput="validateDeliveryLocation()"></textarea>
             </div>
             <div class="form-row-2">
               <div class="form-group">
-                <label for="city">City / Location <span class="req-star">*</span></label>
+                <label for="city">City / District <span class="req-star">*</span></label>
                 <input type="text" id="city" name="city" class="form-input" required autocomplete="address-level2" value="Chennai" placeholder="Chennai" oninput="validateDeliveryLocation()">
               </div>
               <div class="form-group">
-                <label for="pincode">Pincode <span class="req-star">*</span></label>
-                <input type="text" id="pincode" name="pincode" class="form-input" required autocomplete="postal-code" inputmode="numeric" value="600119" placeholder="600119" pattern="[0-9]{6}" maxlength="6" oninput="validateDeliveryLocation()">
-                <span class="field-hint">Campus Postal Pincode: <strong>600119</strong> (Jeppiaar Nagar, OMR)</span>
+                <label for="pincode">6-Digit Indian PIN Code <span class="req-star">*</span></label>
+                <input type="text" id="pincode" name="pincode" class="form-input" required autocomplete="postal-code" inputmode="numeric" value="600119" placeholder="e.g. 600064" pattern="[1-8][0-9]{5}" maxlength="6" oninput="validateDeliveryLocation()">
+                <span class="field-hint">Origin PIN: <strong>600064</strong> (Hasthinapuram, Chromepet, Chennai)</span>
               </div>
             </div>
 
+            <!-- Delivery Method Selector: India Post vs Porter -->
+            <div class="form-group" style="margin-top: 16px;">
+              <label style="font-weight: 700; margin-bottom: 8px; display: block;">Select Delivery Option <span class="req-star">*</span></label>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
+                <label id="deliveryCardIndiaPost" style="display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 10px; border: 2px solid #ff1744; background: rgba(255, 23, 68, 0.08); cursor: pointer;">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <input type="radio" name="deliveryMethod" value="india_post" checked onchange="selectDeliveryMethod('india_post')">
+                    <strong>📮 India Post (Parcel – Retail)</strong>
+                  </div>
+                  <span style="font-size: 0.78rem; color: #cbd5e1;">Tracked surface delivery • 4–7+ working days</span>
+                  <span id="cardIndiaPostPrice" style="font-size: 0.88rem; font-weight: 800; color: #4ade80;">Calculating...</span>
+                </label>
+
+                <label id="deliveryCardPorter" style="display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 10px; border: 2px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.02); cursor: pointer;">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <input type="radio" name="deliveryMethod" value="porter" onchange="selectDeliveryMethod('porter')">
+                    <strong>🚚 Porter (Pay Delivery Later)</strong>
+                  </div>
+                  <span style="font-size: 0.78rem; color: #cbd5e1;">No fixed tariff • Pay product price now, delivery later</span>
+                  <span style="font-size: 0.88rem; font-weight: 800; color: #fbbf24;">₹0 due now (settle with seller)</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Live India Post Tariff Breakdown Box -->
+            <div id="indiaPostBreakdownBox" style="margin-top: 12px; padding: 14px; border-radius: 10px; background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.25); font-size: 0.84rem; color: #e2e8f0; line-height: 1.55;">
+              <div style="display: flex; justify-content: space-between;"><span>Detected Zone &amp; Weight Slab:</span> <strong id="ipZoneSlab">—</strong></div>
+              <div style="display: flex; justify-content: space-between;"><span>Shipping Base Rate:</span> <strong id="ipBaseRate">—</strong></div>
+              <div style="display: flex; justify-content: space-between;"><span>GST on Shipping (18%):</span> <strong id="ipGstRate">—</strong></div>
+              <div style="display: flex; justify-content: space-between; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 6px; margin-top: 6px;"><span>Total India Post Fee:</span> <strong id="ipTotalFee" style="color: #4ade80;">—</strong></div>
+              <div style="font-size: 0.74rem; color: #94a3b8; margin-top: 6px;">
+                Estimated delivery: 4–7+ working days (tracked). Final India Post zone is verified by exact PIN code at dispatch; estimated rate shown.
+              </div>
+            </div>
+
+            <!-- Porter Pay-Later Notice Box -->
+            <div id="porterNoticeBox" style="display: none; margin-top: 12px; padding: 14px; border-radius: 10px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.35); font-size: 0.84rem; color: #fde68a; line-height: 1.55;">
+              <strong>🚚 Porter Delivery Instructions:</strong>
+              <p style="margin: 6px 0 0; color: #fef3c7;">
+                Porter does not have a predefined tariff here. You will only pay the <strong>product price</strong> during checkout—your delivery charge is <strong>paid later</strong>. After placing your order, please contact us on WhatsApp (<strong>90369 69700</strong>) to fix pickup timing and book Porter directly, or you can switch to <strong>India Post</strong> and pay the delivery charge later from your <strong>My Account</strong> page.
+              </p>
+            </div>
+
             <!-- Dynamic Delivery Availability Banner -->
-            <div id="deliveryStatusBanner" class="delivery-status-banner eligible">
-              ✓ <strong>Delivery Available</strong>: Sathyabama College Campus, Chennai (Pincode: 600119).
+            <div id="deliveryStatusBanner" class="delivery-status-banner eligible" style="margin-top: 12px;">
+              ✓ <strong>Delivery Available</strong>
             </div>
 
             <div class="form-group" style="margin-top: 14px;">
               <label for="specialNotes">Special Workshop / Delivery Instructions (Optional)</label>
-              <input type="text" id="specialNotes" name="specialNotes" class="form-input" placeholder="e.g. Call before delivery, or leave at hostel reception">
+              <input type="text" id="specialNotes" name="specialNotes" class="form-input" placeholder="e.g. Call before delivery, preferred Porter timing, or leave at reception">
             </div>
           </div>
 
@@ -349,7 +392,7 @@
       return;
     }
     if (!validateDeliveryLocation()) {
-      alert('🚫 We currently deliver exclusively inside Sathyabama Institute of Science and Technology campus, Chennai (Pincode: 600119).');
+      alert('⚠️ Please enter a valid 6-digit Indian PIN code (starting with 1–8).');
       pincodeEl.focus();
       return;
     }
@@ -358,9 +401,10 @@
     const sumName = document.getElementById('step2SummaryName');
     const sumPhone = document.getElementById('step2SummaryPhone');
     const sumAddr = document.getElementById('step2SummaryAddress');
+    const methodLabel = selectedDeliveryMethod === 'porter' ? '🚚 Porter (Pay Delivery Later)' : '📮 India Post Parcel';
     if (sumName) sumName.textContent = nameEl.value.trim();
     if (sumPhone) sumPhone.textContent = phoneEl.value.trim();
-    if (sumAddr) sumAddr.textContent = addressEl.value.trim() + ' (Pincode: ' + pincodeEl.value.trim() + ')';
+    if (sumAddr) sumAddr.textContent = addressEl.value.trim() + ' (PIN: ' + pincodeEl.value.trim() + ') • ' + methodLabel;
 
     // Transition panels
     document.getElementById('checkoutStep1').classList.remove('active');
@@ -382,27 +426,81 @@
     window.scrollTo({ top: 100, behavior: 'smooth' });
   }
 
-  // Dynamic Pricing Variables for Client-Side Calculation
+  // Dynamic Pricing Variables & India Post Parcel (Retail) Calculator
   const subtotalVal = <%= runningSubtotal %>;
-  let baseShippingVal = <%= runningSubtotal >= 499 ? 0 : 49 %>;
+  const estWeightGrams = <%= typeof estimatedWeightGrams !== 'undefined' ? estimatedWeightGrams : 250 %>;
+  let selectedDeliveryMethod = 'india_post';
+  let baseShippingVal = 0;
   let appliedDiscountVal = 0;
   const storeUpi = "<%= storeUpiId %>";
 
-  function recalculateTotals() {
-    const finalTotal = Math.max(0, subtotalVal + baseShippingVal - appliedDiscountVal);
-    
-    // Update summary labels
-    const totalEl = document.getElementById('summaryTotalAmount');
-    if (totalEl) totalEl.textContent = '₹' + finalTotal.toLocaleString();
+  const IP_SLABS = [
+    { maxGrams: 500, label: 'Up to 500 g', rates: { local: 28, withinState: 65, zoneMetro: 70, otherStates: 72 } },
+    { maxGrams: 1000, label: '501 – 1000 g', rates: { local: 48, withinState: 91, zoneMetro: 106, otherStates: 114 } },
+    { maxGrams: 1500, label: '1001 – 1500 g', rates: { local: 60, withinState: 117, zoneMetro: 142, otherStates: 171 } },
+    { maxGrams: 2000, label: '1501 – 2000 g', rates: { local: 87, withinState: 160, zoneMetro: 198, otherStates: 239 } },
+    { maxGrams: 3000, label: '2001 – 3000 g', rates: { local: 116, withinState: 219, zoneMetro: 277, otherStates: 337 } },
+    { maxGrams: 4000, label: '3001 – 4000 g', rates: { local: 145, withinState: 268, zoneMetro: 344, otherStates: 420 } },
+    { maxGrams: 5000, label: '4001 – 5000 g', rates: { local: 174, withinState: 324, zoneMetro: 420, otherStates: 515 } }
+  ];
+  const IP_EXTRA_KG = { local: 30, withinState: 50, zoneMetro: 70, otherStates: 90 };
+  const METRO_PREFIXES = new Set(['560', '500', '400', '110', '700', '411', '380']);
 
-    // Update UPI card labels
+  function calcIndiaPostClient(pin, weightG) {
+    const p = String(pin || '').trim();
+    if (!/^[1-8]\d{5}$/.test(p)) return { valid: false };
+    const p3 = p.slice(0, 3), p3Num = parseInt(p3, 10);
+    let zoneKey = 'otherStates', zoneLabel = 'Other States';
+    if (p3 === '600') { zoneKey = 'local'; zoneLabel = 'Local (Chennai Metro)'; }
+    else if (p3Num >= 601 && p3Num <= 643) { zoneKey = 'withinState'; zoneLabel = 'Within State (TN / Puducherry)'; }
+    else if (METRO_PREFIXES.has(p3)) { zoneKey = 'zoneMetro'; zoneLabel = 'Zone / Metro'; }
+
+    const w = Math.max(1, Math.min(35000, Math.round(weightG || 250)));
+    const slab = IP_SLABS.find(s => w <= s.maxGrams);
+    let baseRate, slabLabel;
+    if (slab) { baseRate = slab.rates[zoneKey]; slabLabel = slab.label; }
+    else {
+      const extraKg = Math.ceil((w - 5000) / 1000);
+      baseRate = IP_SLABS[IP_SLABS.length - 1].rates[zoneKey] + extraKg * IP_EXTRA_KG[zoneKey];
+      slabLabel = `${5 + extraKg} kg (${extraKg} addl. kg)`;
+    }
+    const gst = Math.round(baseRate * 0.18 * 100) / 100;
+    const totalFee = Math.round((baseRate + gst) * 100) / 100;
+    return { valid: true, zoneLabel, slabLabel, baseRate, gst, totalFee };
+  }
+
+  function selectDeliveryMethod(method) {
+    selectedDeliveryMethod = method === 'porter' ? 'porter' : 'india_post';
+    const cardIP = document.getElementById('deliveryCardIndiaPost');
+    const cardPorter = document.getElementById('deliveryCardPorter');
+    const ipBox = document.getElementById('indiaPostBreakdownBox');
+    const porterBox = document.getElementById('porterNoticeBox');
+
+    if (selectedDeliveryMethod === 'porter') {
+      if (cardIP) { cardIP.style.borderColor = 'rgba(255,255,255,0.12)'; cardIP.style.background = 'rgba(255,255,255,0.02)'; }
+      if (cardPorter) { cardPorter.style.borderColor = '#f59e0b'; cardPorter.style.background = 'rgba(245,158,11,0.08)'; }
+      if (ipBox) ipBox.style.display = 'none';
+      if (porterBox) porterBox.style.display = 'block';
+    } else {
+      if (cardIP) { cardIP.style.borderColor = '#ff1744'; cardIP.style.background = 'rgba(255,23,68,0.08)'; }
+      if (cardPorter) { cardPorter.style.borderColor = 'rgba(255,255,255,0.12)'; cardPorter.style.background = 'rgba(255,255,255,0.02)'; }
+      if (ipBox) ipBox.style.display = 'block';
+      if (porterBox) porterBox.style.display = 'none';
+    }
+    validateDeliveryLocation();
+  }
+
+  function recalculateTotals() {
+    const finalTotal = Math.round(Math.max(0, subtotalVal + baseShippingVal - appliedDiscountVal) * 100) / 100;
+    const totalEl = document.getElementById('summaryTotalAmount');
+    if (totalEl) totalEl.textContent = '₹' + finalTotal.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+
     const upiHeaderTxt = document.getElementById('upiPayAmountTxt');
-    if (upiHeaderTxt) upiHeaderTxt.textContent = '₹' + finalTotal.toLocaleString();
+    if (upiHeaderTxt) upiHeaderTxt.textContent = '₹' + finalTotal.toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
     const upiStepTxt = document.getElementById('upiStepAmountTxt');
-    if (upiStepTxt) upiStepTxt.textContent = '₹' + finalTotal.toLocaleString();
+    if (upiStepTxt) upiStepTxt.textContent = '₹' + finalTotal.toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
-    // Update Dynamic QR code image URL with Sanjay's Axis Bank UPI ID
     const qrImg = document.getElementById('dynamicUpiQr');
     if (qrImg) {
       const upiUrl = 'upi://pay?pa=' + encodeURIComponent(storeUpi) + '&pn=GOODYGUYS&am=' + finalTotal + '&cu=INR&tn=GOODYGUYS_Order';
@@ -477,56 +575,62 @@
     recalculateTotals();
   }
 
-  // Sathyabama Exclusive Campus Delivery Location Validation
+  // India Post PIN Code & Porter Delivery Validator
   function validateDeliveryLocation() {
     const pincodeEl = document.getElementById('pincode');
-    const cityEl = document.getElementById('city');
-    const addressEl = document.getElementById('address');
     const bannerEl = document.getElementById('deliveryStatusBanner');
     const submitBtn = document.getElementById('btnPlaceOrder');
+    const deliveryFeeEl = document.getElementById('summaryDeliveryFee');
+    const hiddenCoupon = document.getElementById('hiddenCouponCode')?.value || '';
 
     if (!pincodeEl || !bannerEl) return true;
-
     const pin = pincodeEl.value.trim();
-    const city = (cityEl?.value || '').trim().toLowerCase();
-    const address = (addressEl?.value || '').trim().toLowerCase();
+    const quote = calcIndiaPostClient(pin, estWeightGrams);
 
-    // Sathyabama College, Jeppiaar Nagar, OMR Chennai pincode: 600119
-    const isCampusPincode = pin === '600119';
-    const hasSathyabamaKeywords = address.includes('sathyabama') || address.includes('sist') || address.includes('jeppiaar') || city.includes('sathyabama');
+    if (quote.valid) {
+      const zoneSlab = document.getElementById('ipZoneSlab');
+      const baseEl = document.getElementById('ipBaseRate');
+      const gstEl = document.getElementById('ipGstRate');
+      const totEl = document.getElementById('ipTotalFee');
+      const cardPrice = document.getElementById('cardIndiaPostPrice');
+      if (zoneSlab) zoneSlab.textContent = `${quote.zoneLabel} — ${quote.slabLabel}`;
+      if (baseEl) baseEl.textContent = `₹${quote.baseRate}`;
+      if (gstEl) gstEl.textContent = `₹${quote.gst.toFixed(2)}`;
+      if (totEl) totEl.textContent = `₹${quote.totalFee.toFixed(2)}`;
+      if (cardPrice) cardPrice.textContent = `₹${quote.totalFee.toFixed(2)} (incl. 18% GST)`;
+    } else {
+      const cardPrice = document.getElementById('cardIndiaPostPrice');
+      if (cardPrice) cardPrice.textContent = 'Enter 6-digit PIN code';
+    }
 
-    // If pincode is 6 digits but not 600119
-    if (pin.length === 6 && !isCampusPincode) {
+    if (!quote.valid) {
       bannerEl.className = 'delivery-status-banner blocked';
-      bannerEl.innerHTML = `🚫 <strong>Delivery Not Available for Pincode ${pin}</strong><br>We currently deliver <strong>exclusively inside Sathyabama Institute of Science and Technology campus, Chennai (Pincode: 600119)</strong>. Delivery to outside areas is temporarily unavailable.`;
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.style.opacity = '0.5';
-        submitBtn.style.cursor = 'not-allowed';
-      }
+      bannerEl.innerHTML = `⚠️ Please enter a valid <strong>6-digit Indian PIN code</strong> (starting with 1–8) to calculate delivery.`;
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.style.opacity = '0.5'; submitBtn.style.cursor = 'not-allowed'; }
       return false;
     }
 
-    // If city is specified and not Chennai or Sathyabama
-    if (city && !city.includes('chennai') && !hasSathyabamaKeywords) {
-      bannerEl.className = 'delivery-status-banner blocked';
-      bannerEl.innerHTML = `🚫 <strong>Delivery Restricted to Sathyabama Campus, Chennai</strong><br>Currently, orders are only delivered within the Sathyabama University campus, Chennai - 600119.`;
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.style.opacity = '0.5';
-        submitBtn.style.cursor = 'not-allowed';
+    if (selectedDeliveryMethod === 'porter') {
+      baseShippingVal = 0;
+      appliedDiscountVal = 0;
+      if (deliveryFeeEl) deliveryFeeEl.innerHTML = '<span style="color:#fbbf24; font-weight:700;">Pay Later (Porter)</span>';
+      bannerEl.className = 'delivery-status-banner eligible';
+      bannerEl.innerHTML = `🚚 <strong>Porter Selected</strong>: Pay only the product price now. Contact <strong>90369 69700</strong> after ordering to fix Porter timing &amp; fare (or switch to India Post later in My Account).`;
+    } else {
+      baseShippingVal = quote.totalFee;
+      if (hiddenCoupon === 'SATHYABAMA' && pin === '600119') {
+        appliedDiscountVal = baseShippingVal;
+        if (deliveryFeeEl) deliveryFeeEl.innerHTML = '<span style="color:#4ade80; font-weight:700;">FREE (Coupon)</span>';
+      } else {
+        appliedDiscountVal = 0;
+        if (deliveryFeeEl) deliveryFeeEl.textContent = `₹${quote.totalFee.toFixed(2)}`;
       }
-      return false;
+      bannerEl.className = 'delivery-status-banner eligible';
+      bannerEl.innerHTML = `✓ <strong>India Post Available</strong> from Chromepet (600064) to PIN <strong>${pin}</strong> — ${quote.zoneLabel}, ${quote.slabLabel}.`;
     }
 
-    // Eligible
-    bannerEl.className = 'delivery-status-banner eligible';
-    bannerEl.innerHTML = `✓ <strong>Delivery Available</strong>: Sathyabama College Campus, Chennai (Pincode: 600119).`;
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.style.opacity = '1';
-      submitBtn.style.cursor = 'pointer';
-    }
+    if (submitBtn) { submitBtn.disabled = false; submitBtn.style.opacity = '1'; submitBtn.style.cursor = 'pointer'; }
+    recalculateTotals();
     return true;
   }
 
@@ -567,7 +671,7 @@
       // 1. Check delivery location
       if (!validateDeliveryLocation()) {
         e.preventDefault();
-        alert('🚫 Delivery is currently available exclusively within Sathyabama College Campus, Chennai (Pincode: 600119). Please provide an address inside the campus.');
+        alert('⚠️ Please enter a valid 6-digit Indian PIN code (starting with 1–8).');
         document.getElementById('pincode')?.focus();
         return false;
       }

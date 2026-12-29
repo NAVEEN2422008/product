@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const multer = require('multer');
 const fb = require('./firebase');
 const mailer = require('./mailer');
+const shipping = require('./shipping');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -1084,13 +1085,27 @@ app.get('/checkout', (req, res) => {
     };
   });
   const subtotal = cartItems.reduce((sum, item) => sum + (item.unitPrice * item.quantity), 0);
+  const estimatedWeightGrams = shipping.estimateCartWeightGrams(cartItems, products);
+  const defaultPin = '600119';
+  const defaultQuote = shipping.calculateIndiaPostShipping(defaultPin, estimatedWeightGrams);
   res.render('checkout', {
     title: 'Checkout & Delivery Details | GOODYGUYS',
     cartItems,
     subtotal,
+    estimatedWeightGrams,
+    originInfo: shipping.ORIGIN,
+    defaultQuote,
     error: req.query.error || null,
     upiId: process.env.STORE_UPI_ID || 'bbsanjay6@okaxis'
   });
+});
+
+// 8b. Live India Post Tariff Calculator API
+app.get('/api/shipping/india-post', (req, res) => {
+  const pincode = String(req.query.pincode || '').trim();
+  const weightGrams = parseInt(req.query.weightGrams, 10) || 250;
+  const quote = shipping.calculateIndiaPostShipping(pincode, weightGrams);
+  res.status(quote.valid ? 200 : 400).json(quote);
 });
 
 // 9. Place Order with Server-Side Validation (CWE-20) & Cloud Firestore Persistence
@@ -1100,7 +1115,7 @@ app.post('/checkout', upload.single('paymentProof'), async (req, res) => {
     return res.redirect('/cart');
   }
 
-  const { name, email, phone, address, city, pincode, specialNotes, paymentMethod, upiTransactionId, couponCode } = req.body || {};
+  const { name, email, phone, address, city, pincode, specialNotes, paymentMethod, upiTransactionId, couponCode, deliveryMethod } = req.body || {};
 
   // Server-side field sanitization and validation
   const cleanName = (name || '').trim();
@@ -1111,6 +1126,7 @@ app.post('/checkout', upload.single('paymentProof'), async (req, res) => {
   const cleanPincode = (pincode || '').trim();
   const cleanUpiId = (upiTransactionId || '').trim();
   const cleanCoupon = (couponCode || '').trim().toUpperCase();
+  const cleanDeliveryMethod = deliveryMethod === 'porter' ? 'porter' : 'india_post';
   const isUpi = paymentMethod && paymentMethod.includes('UPI');
 
   if (!cleanName || cleanName.length < 2 || cleanName.length > 100) {
@@ -1128,29 +1144,15 @@ app.post('/checkout', upload.single('paymentProof'), async (req, res) => {
   }
 
   if (!cleanAddress || cleanAddress.length < 5) {
-    return res.redirect('/checkout?error=' + encodeURIComponent('Please enter your complete delivery address inside Sathyabama campus (at least 5 characters).'));
+    return res.redirect('/checkout?error=' + encodeURIComponent('Please enter your complete delivery address (at least 5 characters).'));
   }
 
   if (!cleanCity || cleanCity.length < 2) {
     return res.redirect('/checkout?error=' + encodeURIComponent('Please enter your delivery city/town.'));
   }
 
-  const pinRegex = /^\d{6}$/;
-  if (!cleanPincode || !pinRegex.test(cleanPincode)) {
-    return res.redirect('/checkout?error=' + encodeURIComponent('Please enter a valid 6-digit postal pincode (600119 for Sathyabama campus).'));
-  }
-
-  // Exclusive Delivery Zone Validation: Sathyabama College, Chennai Only
-  const isSathyabamaPincode = cleanPincode === '600119';
-  const hasSathyabamaInAddress = /sathyabama|sist|jeppiaar/i.test(cleanAddress) || /sathyabama|sist|jeppiaar/i.test(cleanCity);
-  const isChennai = /chennai/i.test(cleanCity) || /chennai/i.test(cleanAddress);
-
-  if (!isSathyabamaPincode && !hasSathyabamaInAddress) {
-    return res.redirect('/checkout?error=' + encodeURIComponent('Delivery is currently available exclusively inside Sathyabama Institute of Science and Technology campus, Chennai (Pincode: 600119). Delivery to other locations is not supported at this time.'));
-  }
-
-  if (!isChennai && !hasSathyabamaInAddress) {
-    return res.redirect('/checkout?error=' + encodeURIComponent('Delivery is currently restricted to Sathyabama Campus, Chennai.'));
+  if (!shipping.isValidIndianPincode(cleanPincode)) {
+    return res.redirect('/checkout?error=' + encodeURIComponent('Please enter a valid 6-digit Indian PIN code (starting with 1–8).'));
   }
 
   if (isUpi && (!cleanUpiId || cleanUpiId.length < 6)) {
@@ -1168,13 +1170,42 @@ app.post('/checkout', upload.single('paymentProof'), async (req, res) => {
   });
 
   const subtotal = items.reduce((sum, item) => sum + (item.unitPrice * item.quantity), 0);
-  
-  // SATHYABAMA Coupon Discount (Free Campus Delivery)
-  const isSathyabamaCoupon = cleanCoupon === 'SATHYABAMA';
-  const standardShipping = subtotal >= 499 ? 0 : 49;
-  const discount = isSathyabamaCoupon ? standardShipping : 0;
-  const shipping = Math.max(0, standardShipping - discount);
-  const total = subtotal + shipping;
+  const estimatedWeightGrams = shipping.estimateCartWeightGrams(items, products);
+  const indiaPostQuote = shipping.calculateIndiaPostShipping(cleanPincode, estimatedWeightGrams);
+
+  const isSathyabamaPincode = cleanPincode === '600119';
+  const hasSathyabamaInAddress = /sathyabama|sist|jeppiaar/i.test(cleanAddress) || /sathyabama|sist|jeppiaar/i.test(cleanCity);
+  const isSathyabamaCoupon = cleanCoupon === 'SATHYABAMA' && (isSathyabamaPincode || hasSathyabamaInAddress);
+
+  let shippingBase = 0;
+  let shippingGst = 0;
+  let shippingTotal = 0;
+  let discount = 0;
+  let deliveryPaid = false;
+  let deliveryPaymentStatus = '';
+
+  if (cleanDeliveryMethod === 'porter') {
+    shippingBase = 0;
+    shippingGst = 0;
+    shippingTotal = 0;
+    deliveryPaid = false;
+    deliveryPaymentStatus = 'Pending (Pay Later — Porter)';
+  } else {
+    shippingBase = indiaPostQuote.baseRate;
+    shippingGst = indiaPostQuote.gst;
+    shippingTotal = indiaPostQuote.totalFee;
+    if (isSathyabamaCoupon) {
+      discount = shippingTotal;
+      shippingTotal = 0;
+      deliveryPaid = true;
+      deliveryPaymentStatus = 'FREE (SATHYABAMA Campus Coupon)';
+    } else {
+      deliveryPaid = !isUpi ? false : false; // Admin verifies or confirms payment
+      deliveryPaymentStatus = isUpi ? 'Pending Verification (Included in Order UPI)' : 'COD (Pay on Delivery)';
+    }
+  }
+
+  const total = Math.round((subtotal + shippingTotal) * 100) / 100;
 
   const order = {
     id: 'GG' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase(),
@@ -1187,9 +1218,21 @@ app.post('/checkout', upload.single('paymentProof'), async (req, res) => {
       address: cleanAddress,
       city: cleanCity,
       pincode: cleanPincode,
-      specialNotes: (specialNotes || '').trim(),
-      campus: 'Sathyabama Institute of Science and Technology, Chennai'
+      specialNotes: (specialNotes || '').trim()
     },
+    deliveryMethod: cleanDeliveryMethod,
+    deliveryMethodLabel: cleanDeliveryMethod === 'porter' ? 'Porter (Arrange & Pay Later)' : 'India Post Parcel (Retail)',
+    deliveryOrigin: `${shipping.ORIGIN.area}, ${shipping.ORIGIN.city} - ${shipping.ORIGIN.pincode}`,
+    deliveryWeightGrams: estimatedWeightGrams,
+    deliveryZone: indiaPostQuote.zoneLabel,
+    deliveryWeightSlab: indiaPostQuote.slabLabel,
+    deliveryBaseRate: shippingBase,
+    deliveryGst: shippingGst,
+    deliveryFee: shippingTotal,
+    deliveryPaid,
+    deliveryPaymentStatus,
+    deliveryUpiTransactionId: '',
+    indiaPostEstimate: indiaPostQuote,
     paymentMethod: paymentMethod || 'COD',
     upiTransactionId: cleanUpiId,
     paymentStatus: isUpi ? 'Pending Verification' : 'COD (Pay on Delivery)',
@@ -1197,7 +1240,7 @@ app.post('/checkout', upload.single('paymentProof'), async (req, res) => {
     couponCode: isSathyabamaCoupon ? 'SATHYABAMA' : null,
     discount,
     subtotal,
-    shipping,
+    shipping: shippingTotal,
     total,
     status: isUpi ? 'Payment Verification Needed' : 'Confirmed',
     date: new Date().toLocaleDateString('en-IN', {
@@ -1537,7 +1580,8 @@ app.get('/account', async (req, res) => {
       title: 'My Account & Saved Drops | GOODYGUYS',
       customer: customer || req.session.customer,
       orders: orders || [],
-      savedDesigns
+      savedDesigns,
+      storeUpiId: process.env.STORE_UPI_ID || 'bbsanjay6@okaxis'
     });
   } catch (err) {
     console.warn('[Account Route Error]:', err.message);
@@ -1545,9 +1589,59 @@ app.get('/account', async (req, res) => {
       title: 'My Account | GOODYGUYS',
       customer: req.session.customer,
       orders: [],
-      savedDesigns: []
+      savedDesigns: [],
+      storeUpiId: process.env.STORE_UPI_ID || 'bbsanjay6@okaxis'
     });
   }
+});
+
+// 6b. Switch Porter Order to India Post & Pay Delivery Fee Later via UPI
+app.post('/account/orders/:id/pay-delivery', async (req, res) => {
+  if (!req.session.customer) return res.redirect('/login?redirect=account');
+  const orderId = String(req.params.id || '').trim();
+  const cleanUtr = String(req.body?.deliveryUpiTransactionId || '').trim();
+  if (!cleanUtr || cleanUtr.length < 6) {
+    return res.redirect('/account?error=' + encodeURIComponent('Please enter a valid 12-digit UPI UTR ID for the India Post delivery charge.'));
+  }
+
+  const allOrders = getOrders();
+  const order = allOrders.find(o => o.id === orderId && o.customer && o.customer.email && o.customer.email.toLowerCase() === req.session.customer.email.toLowerCase());
+  if (order) {
+    const products = getProducts();
+    const weight = order.deliveryWeightGrams || shipping.estimateCartWeightGrams(order.items || [], products);
+    const quote = shipping.calculateIndiaPostShipping(order.customer.pincode || '600119', weight);
+    const fee = quote.valid ? quote.totalFee : (order.indiaPostEstimate?.totalFee || 33.04);
+
+    order.deliveryMethod = 'india_post';
+    order.deliveryMethodLabel = 'India Post Parcel (Retail) — Switched Later';
+    order.deliveryZone = quote.valid ? quote.zoneLabel : (order.deliveryZone || '');
+    order.deliveryWeightSlab = quote.valid ? quote.slabLabel : (order.deliveryWeightSlab || 'Up to 500 g');
+    order.deliveryBaseRate = quote.valid ? quote.baseRate : 0;
+    order.deliveryGst = quote.valid ? quote.gst : 0;
+    order.deliveryFee = fee;
+    order.shipping = fee;
+    order.total = Math.round(((order.subtotal || 0) + fee) * 100) / 100;
+    order.deliveryUpiTransactionId = cleanUtr;
+    order.deliveryPaid = false;
+    order.deliveryPaymentStatus = 'Pending Verification (India Post Paid Later)';
+    saveOrders(allOrders);
+
+    await fb.updateOrderFieldsInFirebase(orderId, {
+      deliveryMethod: order.deliveryMethod,
+      deliveryMethodLabel: order.deliveryMethodLabel,
+      deliveryZone: order.deliveryZone,
+      deliveryWeightSlab: order.deliveryWeightSlab,
+      deliveryBaseRate: order.deliveryBaseRate,
+      deliveryGst: order.deliveryGst,
+      deliveryFee: order.deliveryFee,
+      shipping: order.shipping,
+      total: order.total,
+      deliveryUpiTransactionId: order.deliveryUpiTransactionId,
+      deliveryPaid: false,
+      deliveryPaymentStatus: order.deliveryPaymentStatus
+    });
+  }
+  res.redirect('/account');
 });
 
 // 7. Instant Reorder Saved Design into Bag
@@ -1874,6 +1968,34 @@ app.post('/admin/orders/verify-payment', requireAdmin, async (req, res) => {
     saveOrders(allOrders);
   }
   await fb.verifyPaymentInFirebase(orderId);
+  res.redirect('/admin?tab=orders');
+});
+
+// Admin: Toggle Delivery Paid Status (Porter paid offline or India Post verified)
+app.post('/admin/orders/toggle-delivery-paid', requireAdmin, async (req, res) => {
+  const { orderId, deliveryPaid, porterFee } = req.body || {};
+  const isPaid = deliveryPaid === 'true' || deliveryPaid === 'on' || deliveryPaid === true;
+  const allOrders = getOrders();
+  const order = allOrders.find(o => o.id === orderId);
+  const fields = {
+    deliveryPaid: isPaid,
+    deliveryPaymentStatus: isPaid
+      ? `Paid (${order?.deliveryMethod === 'porter' ? 'Porter' : 'India Post'} — Verified by Admin)`
+      : `Pending (${order?.deliveryMethod === 'porter' ? 'Pay Later — Porter' : 'India Post'})`
+  };
+  if (porterFee !== undefined && porterFee !== '' && !isNaN(parseFloat(porterFee))) {
+    const cleanFee = Math.max(0, Math.round(parseFloat(porterFee) * 100) / 100);
+    fields.deliveryFee = cleanFee;
+    fields.shipping = cleanFee;
+    if (order) {
+      fields.total = Math.round(((order.subtotal || 0) + cleanFee) * 100) / 100;
+    }
+  }
+  if (order) {
+    Object.assign(order, fields);
+    saveOrders(allOrders);
+  }
+  await fb.updateOrderFieldsInFirebase(orderId, fields);
   res.redirect('/admin?tab=orders');
 });
 
