@@ -198,18 +198,18 @@ const SPEED_TIME_BOUND_RATES = {
     label: '24 Speed Post (Next-Day Express)',
     eta: '1 day (Next Day) from dispatch',
     slabs: [
-      { maxGrams: 50, label: 'Up to 50 g', local: 38, upTo200: 94, midRange: 94 },
-      { maxGrams: 250, label: '51 – 250 g', local: 48, upTo200: 118, midRange: 126 },
-      { maxGrams: 500, label: '251 – 500 g', local: 56, upTo200: null, midRange: 150 }
+      { maxGrams: 50, label: 'Up to 50 g', local: 61, upTo200: 94, midRange: 94 },
+      { maxGrams: 250, label: '51 – 250 g', local: 77, upTo200: 118, midRange: 126 },
+      { maxGrams: 500, label: '251 – 500 g', local: 91, upTo200: null, midRange: 150 }
     ]
   },
   speed_post_48: {
     label: '48 Speed Post (2-Day Express)',
     eta: '2 days from dispatch',
     slabs: [
-      { maxGrams: 50, label: 'Up to 50 g', local: 61, upTo200: 61, midRange: 61 },
-      { maxGrams: 250, label: '51 – 250 g', local: 77, upTo200: 77, midRange: 82 },
-      { maxGrams: 500, label: '251 – 500 g', local: 91, upTo200: null, midRange: 98 }
+      { maxGrams: 50, label: 'Up to 50 g', local: 38, upTo200: 61, midRange: 61 },
+      { maxGrams: 250, label: '51 – 250 g', local: 48, upTo200: 77, midRange: 82 },
+      { maxGrams: 500, label: '251 – 500 g', local: 56, upTo200: null, midRange: 98 }
     ]
   }
 };
