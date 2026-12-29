@@ -72,13 +72,13 @@
               <span class="campus-banner-icon">📮</span>
               <div class="campus-banner-text">
                 <strong>Dispatching from Hasthinapuram, Chromepet, Chennai – 600064</strong>
-                <p>Orders are shipped across India via <strong>India Post Parcel (Retail)</strong> from our nearest post office (<strong>600064</strong>, Tamil Nadu), or via <strong>Porter</strong> (arrange timing &amp; fare directly with seller). Sathyabama campus orders (600119) get FREE delivery with coupon <strong>SATHYABAMA</strong>.</p>
+                <p>Orders are shipped across India via <strong>India Post Parcel</strong> or <strong>Speed Post</strong> from our nearest post office (<strong>Hasthinapuram, Chromepet, Chennai – 600064</strong>, Tamil Nadu), or via <strong>Porter</strong> (arrange timing &amp; fare directly with seller).</p>
               </div>
             </div>
 
             <div class="form-group">
               <label for="address">Full Delivery Address (House/Hostel, Street, Landmark) <span class="req-star">*</span></label>
-              <textarea id="address" name="address" class="form-input" rows="2" required autocomplete="street-address" placeholder="e.g. No. 12, Anna Street, Chromepet / Room 214, Mother Teresa Hostel, Sathyabama Campus" oninput="validateDeliveryLocation()"></textarea>
+              <textarea id="address" name="address" class="form-input" rows="2" required autocomplete="street-address" placeholder="e.g. No. 12, Anna Street, Hasthinapuram, Chromepet, Chennai" oninput="validateDeliveryLocation()"></textarea>
             </div>
             <div class="form-row-2">
               <div class="form-group">
@@ -87,7 +87,7 @@
               </div>
               <div class="form-group">
                 <label for="pincode">6-Digit Indian PIN Code <span class="req-star">*</span></label>
-                <input type="text" id="pincode" name="pincode" class="form-input" required autocomplete="postal-code" inputmode="numeric" value="600119" placeholder="e.g. 600064" pattern="[1-8][0-9]{5}" maxlength="6" oninput="validateDeliveryLocation()">
+                <input type="text" id="pincode" name="pincode" class="form-input" required autocomplete="postal-code" inputmode="numeric" value="600064" placeholder="e.g. 600064" pattern="[1-8][0-9]{5}" maxlength="6" oninput="validateDeliveryLocation()">
                 <span class="field-hint">Origin PIN: <strong>600064</strong> (Hasthinapuram, Chromepet, Chennai)</span>
               </div>
             </div>
@@ -190,34 +190,8 @@
             </div>
           </div>
 
-          <!-- 3. Campus Coupon & Offers -->
-          <div class="checkout-section">
-            <h2>3. Campus Offer &amp; Coupon</h2>
-
-            <div class="campus-coupon-card">
-              <!-- Message area for customer -->
-              <div class="coupon-message-box">
-                <div class="coupon-message-title">
-                  <span class="coupon-badge-pill">CAMPUS SPECIAL</span>
-                  <span>Free Delivery Inside Sathyabama College</span>
-                </div>
-                <div class="coupon-message-body">
-                  Delivery inside <strong>Sathyabama Institute of Science and Technology campus, Chennai</strong> is completely <strong>FREE</strong>! Use coupon code <span class="coupon-code-click" onclick="fillCoupon('SATHYABAMA')">SATHYABAMA</span> below to remove your delivery charges.
-                </div>
-              </div>
-
-              <!-- Coupon Input Box -->
-              <label for="couponInput" style="display:block; font-size: 0.85rem; font-weight: 700; color: #ffffff; margin-bottom: 8px;">Have a Promo / Campus Coupon Code?</label>
-              <div class="coupon-input-wrapper">
-                <input type="text" id="couponInput" placeholder="ENTER COUPON CODE" maxlength="20" autocomplete="off">
-                <button type="button" class="btn-apply-coupon" id="btnApplyCoupon" onclick="applyCouponCode()">Apply Coupon</button>
-              </div>
-              <div id="couponFeedback"></div>
-              <input type="hidden" name="couponCode" id="hiddenCouponCode" value="">
-            </div>
-          </div>
-
           <!-- Proceed to Payment CTA Button -->
+          <input type="hidden" name="couponCode" id="hiddenCouponCode" value="">
           <button type="button" class="btn-proceed-payment" id="btnGoToStep2" onclick="goToStep2()">
             <span>Proceed to Payment &rarr;</span>
           </button>
@@ -239,7 +213,7 @@
                 <div style="font-size: 0.95rem; font-weight: 800; color: #ffffff; margin-top: 2px;">
                   <span id="step2SummaryName">Customer</span> &bull; <span id="step2SummaryPhone" style="color: #4ade80;">Phone</span>
                 </div>
-                <div style="font-size: 0.82rem; color: #cbd5e1; margin-top: 2px;" id="step2SummaryAddress">Sathyabama Campus, Chennai</div>
+                <div style="font-size: 0.82rem; color: #cbd5e1; margin-top: 2px;" id="step2SummaryAddress">Chennai, Tamil Nadu</div>
               </div>
               <button type="button" class="btn btn-sm btn-outline" onclick="goToStep1()" style="padding: 4px 10px; font-size: 0.78rem;">Edit ✏️</button>
             </div>
@@ -398,7 +372,7 @@
         </div>
         <div class="checkout-trust-badges">
           <span>🔒 HTTPS Encrypted Connection</span>
-          <span>🎓 Direct Sathyabama Campus Delivery</span>
+          <span>📮 Pan-India Delivery (India Post &amp; Speed Post)</span>
         </div>
       </div>
     </div>
@@ -619,80 +593,13 @@
     }
   }
 
-  // Coupon Handlers
-  function fillCoupon(code) {
-    const input = document.getElementById('couponInput');
-    if (input) {
-      input.value = code;
-      applyCouponCode();
-    }
-  }
-
-  function applyCouponCode() {
-    const input = document.getElementById('couponInput');
-    const feedback = document.getElementById('couponFeedback');
-    const hiddenField = document.getElementById('hiddenCouponCode');
-    const couponRow = document.getElementById('summaryCouponRow');
-    const couponNameEl = document.getElementById('summaryCouponName');
-    const deliveryFeeEl = document.getElementById('summaryDeliveryFee');
-
-    if (!input) return;
-    const code = input.value.trim().toUpperCase();
-
-    if (!code) {
-      feedback.innerHTML = '<div class="coupon-alert error">⚠️ Please enter a coupon code.</div>';
-      return;
-    }
-
-    if (code === 'SATHYABAMA') {
-      appliedDiscountVal = baseShippingVal; // Removes full delivery fee
-      if (hiddenField) hiddenField.value = 'SATHYABAMA';
-
-      feedback.innerHTML = `
-        <div class="coupon-alert success">
-          <span>✓ Coupon <strong>SATHYABAMA</strong> applied! Free campus delivery unlocked.</span>
-          <button type="button" class="btn-remove-coupon" onclick="removeCouponCode()">Remove</button>
-        </div>
-      `;
-
-      if (couponRow) couponRow.style.display = 'flex';
-      if (couponNameEl) couponNameEl.textContent = 'SATHYABAMA';
-      if (deliveryFeeEl) deliveryFeeEl.innerHTML = '<span style="color: #4ade80; font-weight: 700;">FREE (Coupon)</span>';
-
-      recalculateTotals();
-    } else {
-      feedback.innerHTML = `
-        <div class="coupon-alert error">
-          <span>⚠️ Invalid coupon code "${code}". Use <strong>SATHYABAMA</strong> for free delivery inside campus.</span>
-        </div>
-      `;
-    }
-  }
-
-  function removeCouponCode() {
-    appliedDiscountVal = 0;
-    const input = document.getElementById('couponInput');
-    const feedback = document.getElementById('couponFeedback');
-    const hiddenField = document.getElementById('hiddenCouponCode');
-    const couponRow = document.getElementById('summaryCouponRow');
-    const deliveryFeeEl = document.getElementById('summaryDeliveryFee');
-
-    if (input) input.value = '';
-    if (hiddenField) hiddenField.value = '';
-    if (feedback) feedback.innerHTML = '';
-    if (couponRow) couponRow.style.display = 'none';
-    if (deliveryFeeEl) deliveryFeeEl.textContent = baseShippingVal === 0 ? 'FREE' : '₹49';
-
-    recalculateTotals();
-  }
-
   // India Post / Speed Post PIN Code & Porter Delivery Validator
   function validateDeliveryLocation() {
     const pincodeEl = document.getElementById('pincode');
     const bannerEl = document.getElementById('deliveryStatusBanner');
     const submitBtn = document.getElementById('btnPlaceOrder');
     const deliveryFeeEl = document.getElementById('summaryDeliveryFee');
-    const hiddenCoupon = document.getElementById('hiddenCouponCode')?.value || '';
+    const hiddenCoupon = '';
 
     if (!pincodeEl || !bannerEl) return true;
     const pin = pincodeEl.value.trim();
@@ -743,13 +650,8 @@
       document.getElementById('ipDisclaimerNote').textContent = quote.note || 'Final India Post zone & eligibility are verified by exact PIN code at dispatch from Chromepet (600064); estimated rate shown.';
 
       baseShippingVal = quote.totalFee;
-      if (hiddenCoupon === 'SATHYABAMA' && pin === '600119') {
-        appliedDiscountVal = baseShippingVal;
-        if (deliveryFeeEl) deliveryFeeEl.innerHTML = '<span style="color:#4ade80; font-weight:700;">FREE (Coupon)</span>';
-      } else {
-        appliedDiscountVal = 0;
-        if (deliveryFeeEl) deliveryFeeEl.textContent = `₹${quote.totalFee.toFixed(2)}`;
-      }
+      appliedDiscountVal = 0;
+      if (deliveryFeeEl) deliveryFeeEl.textContent = `₹${quote.totalFee.toFixed(2)}`;
       bannerEl.className = 'delivery-status-banner eligible';
       bannerEl.innerHTML = `✓ <strong>${quote.methodLabel}</strong> from Chromepet (600064) to PIN <strong>${pin}</strong> — <strong>${quote.eta}</strong>.`;
     }

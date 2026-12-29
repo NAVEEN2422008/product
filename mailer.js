@@ -182,7 +182,7 @@ const buildCustomerEmailHtml = (order) => {
                 <div style="background-color: #18181b; border: 1px solid #27272a; border-radius: 12px; padding: 16px 20px; font-size: 13px; color: #a1a1aa; line-height: 1.5;">
                   <strong style="color: #ffffff; display: block; margin-bottom: 4px;">📍 Campus Hand-Delivery Address:</strong>
                   ${order.customer.address}, ${order.customer.city} - ${order.customer.pincode}<br>
-                  <span style="color: #71717a;">Campus Zone: Sathyabama Institute of Science and Technology, Chennai</span><br>
+                  <span style="color: #71717a;">Dispatch Origin: Hasthinapuram, Chromepet, Chennai - 600064</span><br>
                   <span style="color: #71717a;">Contact WhatsApp: ${order.customer.phone}</span>
                 </div>
               </td>
@@ -214,7 +214,7 @@ const buildCustomerEmailHtml = (order) => {
             <tr>
               <td style="background-color: #09090b; padding: 22px 30px; text-align: center; border-top: 1px solid #27272a; font-size: 11px; color: #71717a; line-height: 1.5;">
                 GOODYGUYS Custom Apparel &amp; Precision Laser Studio<br>
-                Sathyabama Institute of Science and Technology Campus, Jeppiaar Nagar, OMR, Chennai - 600119<br>
+                Hasthinapuram, Chromepet, Chennai, Tamil Nadu - 600064<br>
                 Email: goodyguys.support@gmail.com &bull; Non-GST supply under CGST Act threshold exemption.
               </td>
             </tr>

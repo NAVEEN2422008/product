@@ -1086,7 +1086,7 @@ app.get('/checkout', (req, res) => {
   });
   const subtotal = cartItems.reduce((sum, item) => sum + (item.unitPrice * item.quantity), 0);
   const estimatedWeightGrams = shipping.estimateCartWeightGrams(cartItems, products);
-  const defaultPin = '600119';
+  const defaultPin = '600064';
   const defaultQuote = shipping.calculateIndiaPostShipping(defaultPin, estimatedWeightGrams);
   res.render('checkout', {
     title: 'Checkout & Delivery Details | GOODYGUYS',
@@ -1190,10 +1190,6 @@ app.post('/checkout', upload.single('paymentProof'), async (req, res) => {
     return res.redirect('/checkout?error=' + encodeURIComponent(selectedQuote.error || 'Selected delivery option is unavailable for this PIN code/weight.'));
   }
 
-  const isSathyabamaPincode = cleanPincode === '600119';
-  const hasSathyabamaInAddress = /sathyabama|sist|jeppiaar/i.test(cleanAddress) || /sathyabama|sist|jeppiaar/i.test(cleanCity);
-  const isSathyabamaCoupon = cleanCoupon === 'SATHYABAMA' && (isSathyabamaPincode || hasSathyabamaInAddress);
-
   let shippingBase = 0;
   let shippingGst = 0;
   let shippingTotal = 0;
@@ -1217,15 +1213,8 @@ app.post('/checkout', upload.single('paymentProof'), async (req, res) => {
     shippingTotal = selectedQuote.totalFee;
     deliveryMethodLabel = selectedQuote.methodLabel;
     deliveryEstimatedTime = selectedQuote.estimatedDelivery;
-    if (isSathyabamaCoupon) {
-      discount = shippingTotal;
-      shippingTotal = 0;
-      deliveryPaid = true;
-      deliveryPaymentStatus = 'FREE (SATHYABAMA Campus Coupon)';
-    } else {
-      deliveryPaid = false;
-      deliveryPaymentStatus = isUpi ? `Pending Verification (Included in Order UPI)` : 'COD (Pay on Delivery)';
-    }
+    deliveryPaid = false;
+    deliveryPaymentStatus = isUpi ? 'Pending Verification (Included in Order UPI)' : 'COD (Pay on Delivery)';
   }
 
   const total = Math.round((subtotal + shippingTotal) * 100) / 100;
@@ -1261,7 +1250,7 @@ app.post('/checkout', upload.single('paymentProof'), async (req, res) => {
     upiTransactionId: cleanUpiId,
     paymentStatus: isUpi ? 'Pending Verification' : 'COD (Pay on Delivery)',
     paymentProofFile: req.file ? '/uploads/' + req.file.filename : null,
-    couponCode: isSathyabamaCoupon ? 'SATHYABAMA' : null,
+    couponCode: null,
     discount,
     subtotal,
     shipping: shippingTotal,
@@ -1633,7 +1622,7 @@ app.post('/account/orders/:id/pay-delivery', async (req, res) => {
   if (order) {
     const products = getProducts();
     const weight = order.deliveryWeightGrams || shipping.estimateCartWeightGrams(order.items || [], products);
-    const quote = shipping.calculateIndiaPostShipping(order.customer.pincode || '600119', weight);
+    const quote = shipping.calculateIndiaPostShipping(order.customer.pincode || '600064', weight);
     const fee = quote.valid ? quote.totalFee : (order.indiaPostEstimate?.totalFee || 33.04);
 
     order.deliveryMethod = 'india_post';
